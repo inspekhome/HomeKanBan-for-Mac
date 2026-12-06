@@ -1,0 +1,1237 @@
+{
+  "name": "System Template",
+  "scope": "YOUR OWN DISCLAIMER HERE:\nA home inspection performed in accordance with the (YOUR STATE SoPs):\n(A) Is intended to provide a client with objective information regarding the condition of the systems and components of a home as inspected at the time of the home inspection;\n(B) Acts to identify visible defects and conditions that, in the judgment of the home inspector, adversely affect the function or integrity of the items, components, and systems inspected, including those items or components near the end of their serviceable life;\n(C) May not be construed as a compliance inspection pursuant to any code or governmental regulation;\n(D) Is not an express or implied warranty or a guarantee of the adequacy, performance or useful life of any item, component, or system in, on, or about the inspected property;\n(E) Is based on the visual observation of the home inspector; and\n(F) Shall be performed in a time period sufficient to allow compliance with the other provisions of the (YOUR STATE SoPs).",
+  "notice": "Inspection Report: (1) Contain the written opinions of the home inspector based upon the judgment and experience of the home inspector; (2) Identify the items, components, systems and certain terms included in the scope of the home inspection; (3) identify based on a visual inspection of the readily accessible areas whether the included items, components, and systems are performing their intended function or are determined to be significantly deficient; (4) provide the Client with objective information regarding the condition of the systems and components of the home as inspected at the time of the home inspection; (5) Acts to identify visible defects and conditions that, in the judgment of the home inspector, adversely affect the function or integrity of the items, components, and systems inspected, including those items or components near the end of their serviceable life; and (6) May identify items in need of further evaluation.",
+  "sections": [
+    {
+      "name": "Structure",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Building type",
+          "options": [
+            "Single family",
+            "Townhouse",
+            "Condo"
+          ],
+          "choiceTypes": {
+            "Single family": "description",
+            "Townhouse": "description",
+            "Condo": "description"
+          }
+        },
+        {
+          "name": "Foundation",
+          "options": [
+            "Concrete",
+            "Block",
+            "Stone",
+            "Slab on Ground"
+          ],
+          "choiceTypes": {
+            "Concrete": "description",
+            "Block": "description",
+            "Stone": "description",
+            "Slab on Ground": "description"
+          }
+        },
+        {
+          "name": "Floor structure",
+          "options": [
+            "Wood",
+            "Steel",
+            "Concrete",
+            "Post/Column",
+            "Not visible"
+          ],
+          "choiceTypes": {
+            "Wood": "description",
+            "Steel": "description",
+            "Concrete": "description",
+            "Post/Column": "description",
+            "Not visible": "description"
+          }
+        },
+        {
+          "name": "Walls",
+          "options": [
+            "Wood Frame",
+            "Masonry",
+            "Others"
+          ],
+          "choiceTypes": {
+            "Wood Frame": "description",
+            "Masonry": "description",
+            "Others": "normal"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Exterior",
+      "disclaimer": "Corrugated stainless steel tubing (CSST) is a flexible gas piping material that may be present in the property. CSST may be damaged by electrical arcing, including arcing associated with lightning, potentially resulting in gas leaks, fire, or explosion. Bonding requirements vary by product and must be verified against the manufacturer’s installation instructions and applicable local requirements. This inspection is limited to readily accessible, visible components and does not include destructive examination, gas pressure testing, or electrical continuity testing. Concealed piping and bonding connections cannot be fully evaluated. This report does not certify the entire CSST system’s installation, bonding, or safety. Where CSST is identified and proper installation or bonding cannot be confirmed, further evaluation and any necessary corrections by a qualified, licensed electrician and/or gas piping contractor are recommended.",
+      "items": [
+        {
+          "name": "Wall covering",
+          "options": [
+            "Brick",
+            "Vinyl/Metal Siding",
+            "Wood",
+            "Hardi",
+            "Stucco/EIFs",
+            "Board"
+          ],
+          "choiceTypes": {
+            "Brick": "description",
+            "Vinyl/Metal Siding": "description",
+            "Wood": "description",
+            "Hardi": "description",
+            "Stucco/EIFs": "description",
+            "Board": "description"
+          }
+        },
+        {
+          "name": "Grading & drainage",
+          "options": [
+            "Slope Away",
+            "Swale",
+            "Neg or Poor Grading",
+            "Sign of Ponding"
+          ],
+          "choiceTypes": {
+            "Slope Away": "description",
+            "Swale": "description",
+            "Neg or Poor Grading": "concern",
+            "Sign of Ponding": "concern"
+          }
+        },
+        {
+          "name": "Deck / porch",
+          "options": [
+            "Post",
+            "Beam",
+            "Stairway",
+            "Railing",
+            "Rot Post",
+            "Loose Railing",
+            "Ledger Fastener"
+          ],
+          "choiceTypes": {
+            "Post": "description",
+            "Beam": "description",
+            "Stairway": "description",
+            "Railing": "description",
+            "Rot Post": "concern",
+            "Loose Railing": "concern",
+            "Ledger Fastener": "normal"
+          }
+        },
+        {
+          "name": "Windows & exterior doors",
+          "options": [
+            "Screen",
+            "Shutter",
+            "Opening"
+          ],
+          "choiceTypes": {
+            "Screen": "description",
+            "Shutter": "description",
+            "Opening": "description"
+          }
+        },
+        {
+          "name": "Gas Meter",
+          "options": [
+            "Rigid Gasline",
+            "CSST",
+            "Bonding",
+            "Dielectric fitting",
+            "Gas Leak/Gas Odor"
+          ],
+          "choiceTypes": {
+            "Rigid Gasline": "description",
+            "CSST": "description",
+            "Bonding": "description",
+            "Dielectric fitting": "description",
+            "Gas Leak/Gas Odor": "concern"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chimney",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Crown and Hat",
+          "options": [
+            "Missing",
+            "Crack",
+            "Chase-Cap"
+          ],
+          "choiceTypes": {
+            "Missing": "description",
+            "Crack": "description",
+            "Chase-Cap": "description"
+          }
+        },
+        {
+          "name": "Flashing",
+          "options": [
+            "Missing",
+            "Damaged"
+          ],
+          "choiceTypes": {
+            "Missing": "description",
+            "Damaged": "description"
+          }
+        },
+        {
+          "name": "Condition",
+          "options": [
+            "Crack",
+            "Deterioration",
+            "Rust/Corrosion"
+          ],
+          "choiceTypes": {
+            "Crack": "concern",
+            "Deterioration": "concern",
+            "Rust/Corrosion": "concern"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Roof",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Inspection method",
+          "options": [
+            "Remote camera with raised pole",
+            "Walked",
+            "Ground",
+            "Drone",
+            "Ladder",
+            "Not accessible"
+          ],
+          "choiceTypes": {
+            "Remote camera with raised pole": "description",
+            "Walked": "description",
+            "Ground": "description",
+            "Drone": "description",
+            "Ladder": "description",
+            "Not accessible": "description"
+          }
+        },
+        {
+          "name": "Roof covering",
+          "options": [
+            "Asphalt shingles",
+            "Metal",
+            "Wood",
+            "Slate"
+          ],
+          "choiceTypes": {
+            "Asphalt shingles": "description",
+            "Metal": "description",
+            "Wood": "description",
+            "Slate": "description"
+          }
+        },
+        {
+          "name": "Flashing",
+          "options": [
+            "Metal",
+            "Rubber"
+          ],
+          "choiceTypes": {
+            "Metal": "description",
+            "Rubber": "description"
+          }
+        },
+        {
+          "name": "Gutters & downspouts",
+          "options": [
+            "Clean",
+            "Service or Clean"
+          ],
+          "choiceTypes": {
+            "Clean": "description",
+            "Service or Clean": "description"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Garage",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Garage door & opener",
+          "options": [
+            "Door Panel",
+            "Opener"
+          ],
+          "choiceTypes": {
+            "Door Panel": "description",
+            "Opener": "description"
+          }
+        },
+        {
+          "name": "Garage door operation",
+          "options": [
+            "Functional",
+            "Noise"
+          ],
+          "choiceTypes": {
+            "Functional": "description",
+            "Noise": "concern"
+          }
+        },
+        {
+          "name": "Garage Floor, Wall & Ceiling",
+          "options": [
+            "Ceiling Drywall",
+            "Water Mark",
+            "Cracks"
+          ],
+          "choiceTypes": {
+            "Ceiling Drywall": "description",
+            "Water Mark": "concern",
+            "Cracks": "concern"
+          }
+        },
+        {
+          "name": "Entrance door & Lights",
+          "options": [
+            "Functional",
+            "Damaged"
+          ],
+          "choiceTypes": {
+            "Functional": "description",
+            "Damaged": "concern"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Basement",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Condition",
+          "options": [
+            "Finished",
+            "Unfinished",
+            "Partially finished"
+          ],
+          "choiceTypes": {
+            "Finished": "description",
+            "Unfinished": "description",
+            "Partially finished": "description"
+          }
+        },
+        {
+          "name": "Floor",
+          "options": [
+            "Carpet",
+            "Floor Planks",
+            "Tile or Vinyl Sheet",
+            "Water damage",
+            "Musty Odor",
+            "Bio-Growth"
+          ],
+          "choiceTypes": {
+            "Carpet": "description",
+            "Floor Planks": "description",
+            "Tile or Vinyl Sheet": "description",
+            "Water damage": "concern",
+            "Musty Odor": "concern",
+            "Bio-Growth": "concern"
+          }
+        },
+        {
+          "name": "Sump Pump",
+          "options": [
+            "Pump",
+            "Pit & Water Level",
+            "Power Supply",
+            "Discharge/Drain"
+          ],
+          "choiceTypes": {
+            "Pump": "description",
+            "Pit & Water Level": "description",
+            "Power Supply": "description",
+            "Discharge/Drain": "description"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crawlspace",
+      "disclaimer": "According to COMAR 09.36.07.01(B)(21), Maryland defines readily accessible as: “Available for visual inspection without requiring moving of personal property, dismantling, destructive measures, or any action that will likely involve risk to a person or property”",
+      "items": [
+        {
+          "name": "Accessibility",
+          "options": [
+            "Accessible",
+            "non - Accessible",
+            "Partially accessible"
+          ],
+          "choiceTypes": {
+            "Accessible": "description",
+            "non - Accessible": "concern",
+            "Partially accessible": "normal"
+          }
+        },
+        {
+          "name": "Floor",
+          "options": [
+            "Concrete",
+            "Moisture Barrier",
+            "Dirty",
+            "Water Concern",
+            "Ventilation"
+          ],
+          "choiceTypes": {
+            "Concrete": "description",
+            "Moisture Barrier": "description",
+            "Dirty": "concern",
+            "Water Concern": "concern",
+            "Ventilation": "normal"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Plumbing",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Water supply",
+          "options": [
+            "Public",
+            "Well",
+            "Unknown",
+            "Main Valve Location"
+          ],
+          "choiceTypes": {
+            "Public": "description",
+            "Well": "description",
+            "Unknown": "description",
+            "Main Valve Location": "note"
+          }
+        },
+        {
+          "name": "Supply material",
+          "options": [
+            "Copper",
+            "CPVC",
+            "PEX",
+            "Galvanized",
+            "Not visible"
+          ],
+          "choiceTypes": {
+            "Copper": "description",
+            "CPVC": "description",
+            "PEX": "description",
+            "Galvanized": "description",
+            "Not visible": "description"
+          }
+        },
+        {
+          "name": "Drain Pipes",
+          "options": [
+            "PVC",
+            "ABS",
+            "Cast iron",
+            "Not visible"
+          ],
+          "choiceTypes": {
+            "PVC": "description",
+            "ABS": "description",
+            "Cast iron": "description",
+            "Not visible": "description"
+          }
+        },
+        {
+          "name": "Water heater",
+          "options": [
+            "Gas",
+            "Electric",
+            "Tankless",
+            "Manufacture date (MFD)"
+          ],
+          "choiceTypes": {
+            "Gas": "description",
+            "Electric": "description",
+            "Tankless": "description",
+            "Manufacture date (MFD)": "note"
+          }
+        },
+        {
+          "name": "Fixtures & drainage",
+          "options": [
+            "PVC",
+            "Iron",
+            "ABS"
+          ]
+        },
+        {
+          "name": "Hose Bib Cut-Off valves",
+          "options": [
+            "Winterized",
+            "Location - Water Main",
+            "Location - Utility Room"
+          ],
+          "choiceTypes": {
+            "Winterized": "description",
+            "Location - Water Main": "note",
+            "Location - Utility Room": "note"
+          }
+        },
+        {
+          "name": "Not Winterized",
+          "options": [
+            "Non Winterized in Cold Weather - Pipe Bursting Risk"
+          ],
+          "choiceTypes": {
+            "Non Winterized in Cold Weather - Pipe Bursting Risk": "concern"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Heating",
+      "disclaimer": "The regulation specifically requires the inspector to operate the heating system using normal controls, including emergency or auxiliary heating modes when applicable. The inspector does not have to determine the heating system's capacity adequacy or distribution balance.",
+      "items": [
+        {
+          "name": "Condition",
+          "options": [
+            "Rusted or corroded",
+            "Gas leak or Burn mark",
+            "Too Old/ End of service life span",
+            "Manufacture date (MFD)"
+          ],
+          "choiceTypes": {
+            "Rusted or corroded": "concern",
+            "Gas leak or Burn mark": "concern",
+            "Too Old/ End of service life span": "concern",
+            "Manufacture date (MFD)": "note"
+          }
+        },
+        {
+          "name": "Operation",
+          "options": [
+            "Functional",
+            "Not tested in summer",
+            "Not tested - other reason"
+          ],
+          "choiceTypes": {
+            "Functional": "description",
+            "Not tested in summer": "description",
+            "Not tested - other reason": "description"
+          }
+        },
+        {
+          "name": "Fuel",
+          "options": [
+            "Gas",
+            "Electric",
+            "Oil",
+            "Propane",
+            "Heat pump"
+          ],
+          "choiceTypes": {
+            "Gas": "description",
+            "Electric": "description",
+            "Oil": "description",
+            "Propane": "description",
+            "Heat pump": "description"
+          }
+        },
+        {
+          "name": "Distribution",
+          "options": [
+            "Forced air",
+            "Radiator",
+            "Baseboard",
+            "Other"
+          ],
+          "choiceTypes": {
+            "Forced air": "description",
+            "Radiator": "description",
+            "Baseboard": "description",
+            "Other": "description"
+          }
+        },
+        {
+          "name": "Filter",
+          "options": [
+            "Dirty",
+            "Service Required",
+            "Location"
+          ],
+          "choiceTypes": {
+            "Dirty": "description",
+            "Service Required": "description",
+            "Location": "note"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cooling",
+      "disclaimer": "Air conditioning systems are designed to operate when outdoor temperatures are above 65°F. Running an AC unit in colder weather can cause serious damage to the compressor—the heart of the system and its most expensive component.",
+      "items": [
+        {
+          "name": "Condition",
+          "options": [
+            "Rusted or corroded",
+            "Too Old/ End of service life span",
+            "Manufacture date (MFD)"
+          ],
+          "choiceTypes": {
+            "Rusted or corroded": "concern",
+            "Too Old/ End of service life span": "concern",
+            "Manufacture date (MFD)": "note"
+          }
+        },
+        {
+          "name": "Operation",
+          "options": [
+            "Functional",
+            "Not tested in cold weather",
+            "Not tested - other reason"
+          ],
+          "choiceTypes": {
+            "Functional": "description",
+            "Not tested in cold weather": "description",
+            "Not tested - other reason": "description"
+          }
+        },
+        {
+          "name": "Type",
+          "options": [
+            "Central AC",
+            "Heat pump",
+            "Mini split",
+            "Window unit"
+          ],
+          "choiceTypes": {
+            "Central AC": "description",
+            "Heat pump": "description",
+            "Mini split": "description",
+            "Window unit": "description"
+          }
+        },
+        {
+          "name": "Distribution",
+          "options": [
+            "Ductwork",
+            "Returns"
+          ],
+          "choiceTypes": {
+            "Ductwork": "description",
+            "Returns": "description"
+          }
+        },
+        {
+          "name": "Condensate drainage",
+          "options": [
+            "Drain",
+            "Pump",
+            "Cut off"
+          ],
+          "choiceTypes": {
+            "Drain": "description",
+            "Pump": "description",
+            "Cut off": "description"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fireplace",
+      "disclaimer": "If the pilot light of a gas fireplace is off, a Maryland licensed home inspector is not required to relight the pilot or operate the fireplace. This is supported by COMAR 09.36.07.13(C)(2). Chimney flue is beyond the scope of this home inspection.",
+      "items": [
+        {
+          "name": "Fireplace",
+          "options": [
+            "Firebox",
+            "Opening",
+            "Damper",
+            "Smoke Chamber"
+          ],
+          "choiceTypes": {
+            "Firebox": "description",
+            "Opening": "description",
+            "Damper": "description",
+            "Smoke Chamber": "description"
+          }
+        },
+        {
+          "name": "Condition",
+          "options": [
+            "Soot and Creosote - Built up",
+            "Level II inspection Recommended",
+            "Smoke Chamber"
+          ],
+          "choiceTypes": {
+            "Soot and Creosote - Built up": "concern",
+            "Level II inspection Recommended": "concern",
+            "Smoke Chamber": "concern"
+          }
+        },
+        {
+          "name": "Clearance",
+          "options": [
+            "Non-combustion Clearance",
+            "Hearth",
+            "Mantel"
+          ],
+          "choiceTypes": {
+            "Non-combustion Clearance": "description",
+            "Hearth": "description",
+            "Mantel": "description"
+          }
+        },
+        {
+          "name": "Gas Log",
+          "options": [
+            "Pilot",
+            "Control",
+            "Cut off",
+            "Gas odor"
+          ],
+          "choiceTypes": {
+            "Pilot": "description",
+            "Control": "description",
+            "Cut off": "description",
+            "Gas odor": "description"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Electrical",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Service panel",
+          "options": [
+            "Non Accessible",
+            "120/240 volt",
+            "200 amp",
+            "Location"
+          ],
+          "choiceTypes": {
+            "Non Accessible": "description",
+            "120/240 volt": "description",
+            "200 amp": "description",
+            "Location": "note"
+          }
+        },
+        {
+          "name": "Visible wiring",
+          "options": [
+            "Copper",
+            "Aluminum",
+            "Not visible"
+          ]
+        },
+        {
+          "name": "Circuit & GFCI",
+          "options": [
+            "FPE",
+            "Zinsco or Sylvania",
+            "Challenger",
+            "Pushmatic ITE",
+            "other recalled"
+          ],
+          "choiceTypes": {
+            "FPE": "concern",
+            "Zinsco or Sylvania": "concern",
+            "Challenger": "concern",
+            "Pushmatic ITE": "concern",
+            "other recalled": "description"
+          }
+        },
+        {
+          "name": "Grounding",
+          "options": [
+            "non visible",
+            "UFER",
+            "Rods",
+            "Pipe"
+          ],
+          "choiceTypes": {
+            "non visible": "description",
+            "UFER": "description",
+            "Rods": "description",
+            "Pipe": "description"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bathrooms",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Sink & faucet",
+          "options": [
+            "Leak",
+            "slow drain",
+            "stopper",
+            "others"
+          ],
+          "choiceTypes": {
+            "Leak": "concern",
+            "slow drain": "concern",
+            "stopper": "concern",
+            "others": "description"
+          }
+        },
+        {
+          "name": "Toilet",
+          "options": [
+            "Loose",
+            "Leak",
+            "Slow Drain",
+            "Flush"
+          ],
+          "choiceTypes": {
+            "Loose": "concern",
+            "Leak": "concern",
+            "Slow Drain": "concern",
+            "Flush": "description"
+          }
+        },
+        {
+          "name": "Tub / shower",
+          "options": [
+            "Diverter - internal leakage",
+            "Shower head - leaks",
+            "Leaks"
+          ],
+          "choiceTypes": {
+            "Diverter - internal leakage": "concern",
+            "Shower head - leaks": "concern",
+            "Leaks": "concern"
+          }
+        },
+        {
+          "name": "Ventilation",
+          "options": [
+            "Noisy",
+            "Fan missing",
+            "not working"
+          ],
+          "choiceTypes": {
+            "Noisy": "concern",
+            "Fan missing": "concern",
+            "not working": "concern"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Kitchen",
+      "disclaimer": "the appliances are limited tested in this home inspection. the Wi-Fi or programmed function and features are not tested;",
+      "items": [
+        {
+          "name": "Counter-Top and Cabinet",
+          "options": [
+            "Counter-Top cracked or dented",
+            "Wall cabinet Door/Drawer",
+            "Wall cabinet - Drywall Screws"
+          ],
+          "choiceTypes": {
+            "Counter-Top cracked or dented": "concern",
+            "Wall cabinet Door/Drawer": "concern",
+            "Wall cabinet - Drywall Screws": "concern"
+          }
+        },
+        {
+          "name": "Electric Outlet",
+          "options": [
+            "non GFCI protected",
+            "Missing"
+          ],
+          "choiceTypes": {
+            "non GFCI protected": "concern",
+            "Missing": "concern"
+          }
+        },
+        {
+          "name": "Sink & disposal",
+          "options": [
+            "Leak",
+            "Disposal"
+          ],
+          "choiceTypes": {
+            "Leak": "concern",
+            "Disposal": "description"
+          }
+        },
+        {
+          "name": "Dishwasher",
+          "options": [
+            "Leak",
+            "Damaged"
+          ],
+          "choiceTypes": {
+            "Leak": "concern",
+            "Damaged": "concern"
+          }
+        },
+        {
+          "name": "Range / cooktop",
+          "options": [
+            "Gas",
+            "Electric",
+            "No Functional",
+            "Anti-Tipping"
+          ],
+          "choiceTypes": {
+            "Gas": "description",
+            "Electric": "description",
+            "No Functional": "concern",
+            "Anti-Tipping": "concern"
+          }
+        },
+        {
+          "name": "Refrigerator",
+          "options": [
+            "Ice Maker & Water Dispenser",
+            "Seal or Part broken"
+          ],
+          "choiceTypes": {
+            "Ice Maker & Water Dispenser": "concern",
+            "Seal or Part broken": "concern"
+          }
+        },
+        {
+          "name": "Ventilation",
+          "options": [
+            "Non Functional",
+            "Damaged",
+            "Restricted Air flow - if to outside"
+          ],
+          "choiceTypes": {
+            "Non Functional": "concern",
+            "Damaged": "concern",
+            "Restricted Air flow - if to outside": "concern"
+          }
+        },
+        {
+          "name": "Wall Oven and Microwave",
+          "options": [
+            "Limited Test"
+          ],
+          "choiceTypes": {
+            "Limited Test": "description"
+          }
+        }
+      ]
+    },
+    {
+      "name": "SD & CO",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Smoke Detectors",
+          "options": [
+            "Functional",
+            "Non working",
+            "Damaged"
+          ],
+          "choiceTypes": {
+            "Functional": "description",
+            "Non working": "description",
+            "Damaged": "description"
+          }
+        },
+        {
+          "name": "Carbon Monoxide",
+          "options": [
+            "Functional",
+            "Not required",
+            "Missing"
+          ],
+          "choiceTypes": {
+            "Functional": "description",
+            "Not required": "description",
+            "Missing": "description"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stairway",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Railing",
+          "options": [
+            "Loose",
+            "Missing",
+            "Baluster Spacing > 4 inches",
+            "Too Low"
+          ],
+          "choiceTypes": {
+            "Loose": "concern",
+            "Missing": "concern",
+            "Baluster Spacing > 4 inches": "concern",
+            "Too Low": "concern"
+          }
+        },
+        {
+          "name": "Step",
+          "options": [
+            "Tread min 10\"",
+            "Too high > 7 3/4 \""
+          ],
+          "choiceTypes": {
+            "Tread min 10\"": "concern",
+            "Too high > 7 3/4 \"": "concern"
+          }
+        },
+        {
+          "name": "Stairway Light",
+          "options": [
+            "3-way Required",
+            "Not working",
+            "Missing"
+          ],
+          "choiceTypes": {
+            "3-way Required": "concern",
+            "Not working": "concern",
+            "Missing": "concern"
+          }
+        },
+        {
+          "name": "Headroom",
+          "options": [],
+          "choiceTypes": {}
+        }
+      ]
+    },
+    {
+      "name": "Interior",
+      "disclaimer": "Under the Maryland Home Inspection Standards of Practice, a painted-shut window should be reported as a defect or operational limitation. - Do not force the window open, as doing so may damage the sash, frame, glass, or paint. Maryland allows home inspectors to inspect a representative number of electrical receptacles, doors and windows.",
+      "items": [
+        {
+          "name": "Door Panels",
+          "options": [
+            "not Latching/Locking",
+            "Touching Door Frame",
+            "Rubbing against Floor",
+            "Damaged;",
+            "Closet Door/Bi-Folding Door out of Alignment"
+          ],
+          "choiceTypes": {
+            "not Latching/Locking": "concern",
+            "Touching Door Frame": "concern",
+            "Rubbing against Floor": "concern",
+            "Damaged;": "description",
+            "Closet Door/Bi-Folding Door out of Alignment": "concern"
+          }
+        },
+        {
+          "name": "Walls & ceilings",
+          "options": [
+            "Cracks",
+            "Nail Pops",
+            "Damage",
+            "Sagging"
+          ],
+          "choiceTypes": {
+            "Cracks": "concern",
+            "Nail Pops": "concern",
+            "Damage": "concern",
+            "Sagging": "concern"
+          }
+        },
+        {
+          "name": "Floors",
+          "options": [
+            "Wood",
+            "Carpet",
+            "Laminate",
+            "Uneven",
+            "Squeaky"
+          ],
+          "choiceTypes": {
+            "Wood": "description",
+            "Carpet": "description",
+            "Laminate": "description",
+            "Uneven": "concern",
+            "Squeaky": "concern"
+          }
+        },
+        {
+          "name": "Windows",
+          "options": [
+            "Painted-Shut",
+            "Foggy",
+            "Springs/Balances",
+            "Locks/Tilting Latches",
+            "Leaks/Water Seepage",
+            "Crack/Broken",
+            "Single Pane"
+          ],
+          "choiceTypes": {
+            "Painted-Shut": "concern",
+            "Foggy": "concern",
+            "Springs/Balances": "concern",
+            "Locks/Tilting Latches": "concern",
+            "Leaks/Water Seepage": "concern",
+            "Crack/Broken": "concern",
+            "Single Pane": "normal"
+          }
+        },
+        {
+          "name": "HVAC Vent",
+          "options": [
+            "No or restricted air flow",
+            "Water Stain"
+          ],
+          "choiceTypes": {
+            "No or restricted air flow": "concern",
+            "Water Stain": "concern"
+          }
+        },
+        {
+          "name": "Receptacles",
+          "options": [
+            "Representative sample of receptacles in each room",
+            "no power/reversed Polarity Receptacles",
+            "Painted",
+            "two Prong",
+            "Loose or Cover-Plate missing"
+          ],
+          "choiceTypes": {
+            "Representative sample of receptacles in each room": "description",
+            "no power/reversed Polarity Receptacles": "concern",
+            "Painted": "concern",
+            "two Prong": "normal",
+            "Loose or Cover-Plate missing": "concern"
+          }
+        },
+        {
+          "name": "Ceiling Fan and Lights",
+          "options": [
+            "non Functional",
+            "Remote missing",
+            "Fan wobbling"
+          ],
+          "choiceTypes": {
+            "non Functional": "concern",
+            "Remote missing": "concern",
+            "Fan wobbling": "concern"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Attic & Insulation",
+      "disclaimer": "COMAR 09.36.07.03(F) establishes that an inspector is not required to enter: - An area the inspector considers dangerous to people or potentially damaging to the property or its components. - An attic, crawlspace, or other unfinished area that is not readily accessible.",
+      "items": [
+        {
+          "name": "Access",
+          "options": [
+            "Entered",
+            "Hatch only",
+            "Not accessible"
+          ],
+          "choiceTypes": {
+            "Entered": "description",
+            "Hatch only": "description",
+            "Not accessible": "normal"
+          }
+        },
+        {
+          "name": "Insulation",
+          "options": [
+            "Fiberglass",
+            "Cellulose",
+            "Spray foam",
+            "Not visible"
+          ],
+          "choiceTypes": {
+            "Fiberglass": "description",
+            "Cellulose": "description",
+            "Spray foam": "description",
+            "Not visible": "description"
+          }
+        },
+        {
+          "name": "Ventilation",
+          "options": [
+            "Ridge vent",
+            "Soffit vent",
+            "Gable vent",
+            "Attic Fan"
+          ],
+          "choiceTypes": {
+            "Ridge vent": "description",
+            "Soffit vent": "description",
+            "Gable vent": "description",
+            "Attic Fan": "normal"
+          }
+        },
+        {
+          "name": "Moisture",
+          "options": [
+            "Bio-Growth",
+            "Animal activity"
+          ],
+          "choiceTypes": {
+            "Bio-Growth": "concern",
+            "Animal activity": "concern"
+          }
+        }
+      ]
+    }
+  ],
+  "scopeRuns": [
+    {
+      "text": "YOUR OWN DISCLAIMER HERE:\nA home inspection performed in accordance with the "
+    },
+    {
+      "text": "(YOUR STATE ",
+      "bold": true
+    },
+    {
+      "text": "SoPs",
+      "bold": true,
+      "italic": true
+    },
+    {
+      "text": ")",
+      "bold": true
+    },
+    {
+      "text": ":\n(A) Is intended to provide a client with objective information regarding the condition of the systems and components of a home as inspected at the time of the home inspection;\n(B) Acts to identify visible defects and conditions that, in the judgment of the home inspector, adversely affect the function or integrity of the items, components, and systems inspected, including those items or components near the end of their serviceable life;\n(C) May not be construed as a compliance inspection pursuant to any code or governmental regulation;\n(D) Is not an express or implied warranty or a guarantee of the adequacy, performance or useful life of any item, component, or system in, on, or about the inspected property;\n(E) Is based on the visual observation of the home inspector; and\n(F) Shall be performed in a time period sufficient to allow compliance with the other provisions of the "
+    },
+    {
+      "text": "(YOUR STATE ",
+      "bold": true
+    },
+    {
+      "text": "SoPs",
+      "bold": true,
+      "italic": true
+    },
+    {
+      "text": ")",
+      "bold": true
+    },
+    {
+      "text": "."
+    }
+  ]
+}

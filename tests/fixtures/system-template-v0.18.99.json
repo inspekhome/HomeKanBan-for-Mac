@@ -1,0 +1,832 @@
+{
+  "name": "System Template",
+  "scope": "YOUR OWN DISCLAIMER HERE:\nA home inspection performed in accordance with the (YOUR STATE SoPs):\n(A) Is intended to provide a client with objective information regarding the condition of the systems and components of a home as inspected at the time of the home inspection;\n(B) Acts to identify visible defects and conditions that, in the judgment of the home inspector, adversely affect the function or integrity of the items, components, and systems inspected, including those items or components near the end of their serviceable life;\n(C) May not be construed as a compliance inspection pursuant to any code or governmental regulation;\n(D) Is not an express or implied warranty or a guarantee of the adequacy, performance or useful life of any item, component, or system in, on, or about the inspected property;\n(E) Is based on the visual observation of the home inspector; and\n(F) Shall be performed in a time period sufficient to allow compliance with the other provisions of the (YOUR STATE SoPs).",
+  "notice": "SAMPLE NOTICE:\nInspection Report:  (1) Contain the written opinions of the home inspector based upon the judgment and experience of the home inspector; (2) Identify the items, components, systems and certain terms included in the scope of the home inspection; (3) identify based on a visual inspection of the readily accessible areas whether the included items, components, and systems are performing their intended function or are determined to be significantly deficient; (3) provide the Client with objective information regarding the condition of the systems and components of the home as inspected at the time of the home inspection; (4)  Acts to identify visible defects and conditions that, in the judgment of the home inspector, adversely affect the function or integrity of the items, components, and systems inspected, including those items or components near the end of their serviceable life; and (5) May identify items in need of further evaluation.",
+  "sections": [
+    {
+      "name": "Structure",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Building type",
+          "options": [
+            "Single family",
+            "Townhouse",
+            "Condo"
+          ],
+          "choiceTypes": {
+            "Single family": "description",
+            "Townhouse": "description",
+            "Condo": "description"
+          }
+        },
+        {
+          "name": "Foundation",
+          "options": [
+            "Concrete",
+            "Block",
+            "Stone",
+            "Slab on Ground"
+          ],
+          "choiceTypes": {
+            "Concrete": "description",
+            "Block": "description",
+            "Stone": "description",
+            "Slab on Ground": "description"
+          }
+        },
+        {
+          "name": "Floor structure",
+          "options": [
+            "Wood",
+            "Steel",
+            "Concrete",
+            "Post/Column",
+            "Not visible"
+          ],
+          "choiceTypes": {
+            "Wood": "description",
+            "Steel": "description",
+            "Concrete": "description",
+            "Post/Column": "description",
+            "Not visible": "description"
+          }
+        },
+        {
+          "name": "Walls",
+          "options": [
+            "Wood Frame",
+            "Masonry",
+            "Others"
+          ],
+          "choiceTypes": {
+            "Wood Frame": "description",
+            "Masonry": "description",
+            "Others": "normal"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Exterior",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Wall covering",
+          "options": [
+            "Brick",
+            "Vinyl",
+            "Wood",
+            "Hardi",
+            "Stucco/EIFs",
+            "Board"
+          ],
+          "choiceTypes": {
+            "Brick": "description",
+            "Vinyl": "description",
+            "Wood": "description",
+            "Hardi": "description",
+            "Stucco/EIFs": "description",
+            "Board": "description"
+          }
+        },
+        {
+          "name": "Grading & drainage",
+          "options": [
+            "Slope Away",
+            "Swale",
+            "Neg or Poor Grading",
+            "Sign of Ponding"
+          ],
+          "choiceTypes": {
+            "Slope Away": "description",
+            "Swale": "description",
+            "Neg or Poor Grading": "concern",
+            "Sign of Ponding": "concern"
+          }
+        },
+        {
+          "name": "Deck / porch",
+          "options": [
+            "Post",
+            "Beam",
+            "Stairway",
+            "Railing",
+            "Rot Post",
+            "Loose Railing",
+            "Ledger Fastener"
+          ],
+          "choiceTypes": {
+            "Post": "description",
+            "Beam": "description",
+            "Stairway": "description",
+            "Railing": "description",
+            "Rot Post": "concern",
+            "Loose Railing": "concern",
+            "Ledger Fastener": "normal"
+          }
+        },
+        {
+          "name": "Windows & exterior doors",
+          "options": [
+            "Screen",
+            "Shutter",
+            "Opening"
+          ]
+        },
+        {
+          "name": "New component",
+          "options": []
+        }
+      ]
+    },
+    {
+      "name": "Chimney",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Crown and Hat",
+          "options": [
+            "Missing",
+            "Crack"
+          ]
+        },
+        {
+          "name": "Flashing",
+          "options": [
+            "Missing",
+            "Damaged"
+          ]
+        },
+        {
+          "name": "Condition",
+          "options": [
+            "Crack",
+            "Deterioration"
+          ],
+          "choiceTypes": {
+            "Crack": "concern",
+            "Deterioration": "concern"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Roof",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Inspection method",
+          "options": [
+            "Walked",
+            "Ground",
+            "Ladder",
+            "Drone",
+            "Not accessible"
+          ]
+        },
+        {
+          "name": "Roof covering",
+          "options": [
+            "Asphalt shingles",
+            "Metal",
+            "Wood",
+            "Slate"
+          ]
+        },
+        {
+          "name": "Flashing",
+          "options": [
+            "Metal",
+            "Rubber"
+          ]
+        },
+        {
+          "name": "Gutters & downspouts",
+          "options": [
+            "Clean",
+            "Service or Clean"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Garage",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Garage door & opener",
+          "options": [
+            "Door Panel",
+            "Opener"
+          ]
+        },
+        {
+          "name": "Garage door operation",
+          "options": [
+            "Functional",
+            "Noise"
+          ],
+          "choiceTypes": {
+            "Functional": "description",
+            "Noise": "concern"
+          }
+        },
+        {
+          "name": "Garage Floor, Wall & Ceiling",
+          "options": [
+            "Ceiling Drywall",
+            "Water Mark",
+            "Cracks"
+          ],
+          "choiceTypes": {
+            "Ceiling Drywall": "description",
+            "Water Mark": "concern",
+            "Cracks": "concern"
+          }
+        },
+        {
+          "name": "Entrance door & Lights",
+          "options": [
+            "Functional",
+            "Damaged"
+          ],
+          "choiceTypes": {
+            "Functional": "description",
+            "Damaged": "concern"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Basement",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Condition",
+          "options": [
+            "Finished",
+            "non-Finsihed",
+            "Partial Finished"
+          ],
+          "choiceTypes": {
+            "Finished": "description",
+            "non-Finsihed": "description",
+            "Partial Finished": "description"
+          }
+        },
+        {
+          "name": "Floor",
+          "options": [
+            "Water Damge",
+            "Musty Odor",
+            "Bio-Growth"
+          ],
+          "choiceTypes": {
+            "Water Damge": "concern",
+            "Musty Odor": "concern",
+            "Bio-Growth": "concern"
+          }
+        },
+        {
+          "name": "Sump Pump",
+          "options": [
+            "Pump",
+            "Pit & Water Level",
+            "Power Supply",
+            "Discharge/Drain"
+          ],
+          "choiceTypes": {
+            "Pump": "description",
+            "Pit & Water Level": "description",
+            "Power Supply": "description",
+            "Discharge/Drain": "description"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crawlspace",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Accessibility",
+          "options": [
+            "Accessible",
+            "non - Accessible",
+            "Partially Accessibility"
+          ],
+          "choiceTypes": {
+            "Accessible": "description",
+            "non - Accessible": "concern",
+            "Partially Accessibility": "normal"
+          }
+        },
+        {
+          "name": "Floor",
+          "options": [
+            "Concrete",
+            "Moisture Barrier",
+            "Dirty",
+            "Water Concern",
+            "Ventilation"
+          ],
+          "choiceTypes": {
+            "Concrete": "description",
+            "Moisture Barrier": "description",
+            "Dirty": "concern",
+            "Water Concern": "concern",
+            "Ventilation": "normal"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Plumbing",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Water supply",
+          "options": [
+            "Public",
+            "Well",
+            "Unknown"
+          ]
+        },
+        {
+          "name": "Supply material",
+          "options": [
+            "Copper",
+            "PEX",
+            "CPVC",
+            "Galvanized",
+            "Not visible"
+          ]
+        },
+        {
+          "name": "Drain material",
+          "options": [
+            "PVC",
+            "ABS",
+            "Cast iron",
+            "Not visible"
+          ]
+        },
+        {
+          "name": "Water heater",
+          "options": [
+            "Gas",
+            "Electric",
+            "Tankless"
+          ]
+        },
+        {
+          "name": "Fixtures & drainage",
+          "options": [
+            "PVC",
+            "Iron",
+            "ABS"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Heating",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Operation",
+          "options": [
+            "Functional",
+            "Not tested in summer",
+            "Not tested - other reason"
+          ]
+        },
+        {
+          "name": "Fuel",
+          "options": [
+            "Gas",
+            "Electric",
+            "Oil",
+            "Propane",
+            "Heat pump"
+          ]
+        },
+        {
+          "name": "Distribution",
+          "options": [
+            "Forced air",
+            "Radiator",
+            "Baseboard",
+            "Other"
+          ]
+        },
+        {
+          "name": "Filter",
+          "options": [
+            "Dirty",
+            "Service Required"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cooling",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Operation",
+          "options": [
+            "Functional",
+            "Not tested in cold weather",
+            "Not tested - other reason"
+          ]
+        },
+        {
+          "name": "Type",
+          "options": [
+            "Central AC",
+            "Heat pump",
+            "Mini split",
+            "Window unit"
+          ]
+        },
+        {
+          "name": "Distribution",
+          "options": [
+            "Ductwork",
+            "Returns"
+          ]
+        },
+        {
+          "name": "Condensate drainage",
+          "options": [
+            "Dain",
+            "Pump",
+            "Cut off"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fireplace",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Fireplace",
+          "options": [
+            "Firebox",
+            "Opening",
+            "Damper",
+            "Smoke Chamber"
+          ]
+        },
+        {
+          "name": "Clearance",
+          "options": [
+            "Non-combustion Clearance",
+            "Hearth",
+            "Mantel"
+          ]
+        },
+        {
+          "name": "Gas Log",
+          "options": [
+            "Pilot",
+            "Control",
+            "Cut off",
+            "Gas odor"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Electrical",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Service panel",
+          "options": [
+            "Non Accessible",
+            "120/240 volt",
+            "200 amp"
+          ]
+        },
+        {
+          "name": "Visible wiring",
+          "options": [
+            "Copper",
+            "Aluminum",
+            "Not visible"
+          ]
+        },
+        {
+          "name": "Circuit & GFCI",
+          "options": [
+            "FPE",
+            "other recalled"
+          ]
+        },
+        {
+          "name": "Grounding",
+          "options": [
+            "non visible",
+            "UFER",
+            "Rods",
+            "Pipe"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bathrooms",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Sink & faucet",
+          "options": [
+            "Leak",
+            "others"
+          ]
+        },
+        {
+          "name": "Toilet",
+          "options": [
+            "Loose",
+            "Leak",
+            "Flush"
+          ]
+        },
+        {
+          "name": "Tub / shower",
+          "options": [
+            "Diverter",
+            "Shower head",
+            "Leaks"
+          ]
+        },
+        {
+          "name": "Ventilation",
+          "options": [
+            "Noisy",
+            "Fan non available"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Kitchen",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Sink & disposal",
+          "options": [
+            "Leak",
+            "Disposal"
+          ],
+          "choiceTypes": {
+            "Leak": "concern",
+            "Disposal": "description"
+          }
+        },
+        {
+          "name": "Dishwasher",
+          "options": [
+            "Leak",
+            "Damaged"
+          ],
+          "choiceTypes": {
+            "Leak": "concern",
+            "Damaged": "concern"
+          }
+        },
+        {
+          "name": "Range / cooktop",
+          "options": [
+            "Gas",
+            "Electric",
+            "No Functional",
+            "Anti-Tipping"
+          ],
+          "choiceTypes": {
+            "Gas": "description",
+            "Electric": "description",
+            "No Functional": "concern",
+            "Anti-Tipping": "concern"
+          }
+        },
+        {
+          "name": "Ventilation",
+          "options": [
+            "Non",
+            "Damaged"
+          ],
+          "choiceTypes": {
+            "Non": "normal",
+            "Damaged": "concern"
+          }
+        }
+      ]
+    },
+    {
+      "name": "SD & CO",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Smoke Detectors",
+          "options": [
+            "Functional",
+            "Non working",
+            "Damaged"
+          ]
+        },
+        {
+          "name": "Carbon Monoxide",
+          "options": [
+            "Functional",
+            "Not required",
+            "Missing"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Stairway",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Railing",
+          "options": [
+            "Loose",
+            "Missing",
+            "Baluster Spacing > 4 inches",
+            "Too Low"
+          ],
+          "choiceTypes": {
+            "Loose": "concern",
+            "Missing": "concern",
+            "Baluster Spacing > 4 inches": "concern",
+            "Too Low": "concern"
+          }
+        },
+        {
+          "name": "Step",
+          "options": [
+            "Tread min 10\"",
+            "Too high > 7 3/4 \""
+          ],
+          "choiceTypes": {
+            "Tread min 10\"": "concern",
+            "Too high > 7 3/4 \"": "concern"
+          }
+        },
+        {
+          "name": "Stairway Light",
+          "options": [
+            "3-way Required",
+            "Not working",
+            "Missing"
+          ],
+          "choiceTypes": {
+            "3-way Required": "concern",
+            "Not working": "concern",
+            "Missing": "concern"
+          }
+        },
+        {
+          "name": "Headroom",
+          "options": []
+        }
+      ]
+    },
+    {
+      "name": "Interior",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Walls & ceilings",
+          "options": [
+            "Cracks",
+            "Nail Pops",
+            "Damage",
+            "Sagging"
+          ],
+          "choiceTypes": {
+            "Cracks": "concern",
+            "Nail Pops": "concern",
+            "Damage": "concern",
+            "Sagging": "concern"
+          }
+        },
+        {
+          "name": "Floors",
+          "options": [
+            "Wood",
+            "Carpet",
+            "Laminate",
+            "Uneven",
+            "Squeaky"
+          ],
+          "choiceTypes": {
+            "Wood": "description",
+            "Carpet": "description",
+            "Laminate": "description",
+            "Uneven": "concern",
+            "Squeaky": "concern"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Attic & Insulation",
+      "disclaimer": "",
+      "items": [
+        {
+          "name": "Access",
+          "options": [
+            "Entered",
+            "Hatch only",
+            "Not accessible"
+          ],
+          "choiceTypes": {
+            "Entered": "description",
+            "Hatch only": "description",
+            "Not accessible": "normal"
+          }
+        },
+        {
+          "name": "Insulation",
+          "options": [
+            "Fiberglass",
+            "Cellulose",
+            "Spray foam",
+            "Not visible"
+          ]
+        },
+        {
+          "name": "Ventilation",
+          "options": [
+            "Ridge vent",
+            "Soffit vent",
+            "Gable vent",
+            "Attic Fan"
+          ],
+          "choiceTypes": {
+            "Ridge vent": "description",
+            "Soffit vent": "description",
+            "Gable vent": "description",
+            "Attic Fan": "normal"
+          }
+        },
+        {
+          "name": "Moisture",
+          "options": [
+            "Bio-Growth",
+            "Animal Acitvity"
+          ],
+          "choiceTypes": {
+            "Bio-Growth": "concern",
+            "Animal Acitvity": "concern"
+          }
+        }
+      ]
+    }
+  ],
+  "scopeRuns": [
+    {
+      "text": "YOUR OWN DISCLAIMER HERE:\nA home inspection performed in accordance with the "
+    },
+    {
+      "text": "(YOUR STATE ",
+      "bold": true
+    },
+    {
+      "text": "SoPs",
+      "bold": true,
+      "italic": true
+    },
+    {
+      "text": ")",
+      "bold": true
+    },
+    {
+      "text": ":\n(A) Is intended to provide a client with objective information regarding the condition of the systems and components of a home as inspected at the time of the home inspection;\n(B) Acts to identify visible defects and conditions that, in the judgment of the home inspector, adversely affect the function or integrity of the items, components, and systems inspected, including those items or components near the end of their serviceable life;\n(C) May not be construed as a compliance inspection pursuant to any code or governmental regulation;\n(D) Is not an express or implied warranty or a guarantee of the adequacy, performance or useful life of any item, component, or system in, on, or about the inspected property;\n(E) Is based on the visual observation of the home inspector; and\n(F) Shall be performed in a time period sufficient to allow compliance with the other provisions of the "
+    },
+    {
+      "text": "(YOUR STATE ",
+      "bold": true
+    },
+    {
+      "text": "SoPs",
+      "bold": true,
+      "italic": true
+    },
+    {
+      "text": ")",
+      "bold": true
+    },
+    {
+      "text": "."
+    }
+  ]
+}
