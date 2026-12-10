@@ -8,6 +8,7 @@ dist/
 tmp/
 output/
 node_modules/
+/scripts/editor/node_modules
 .env
 .env.*
 *.pem
@@ -25,6 +26,8 @@ docs/*
 !docs/NODE-LICENSE.txt
 !docs/PUBLISHING.md
 !docs/WEB-HOSTING.md
+!docs/DEVELOPMENT-MAC.md
+!docs/MAC-ACCEPTANCE.md
 scripts/import-narratives.py
 scripts/extract-narratives.ps1
 

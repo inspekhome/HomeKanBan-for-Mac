@@ -93,6 +93,41 @@
   }};
  }
  async function turn(src,delta,previous=null,undoHistory=[]){const m=previous?copyModel(previous):null,img=await load(m?.src||src),next=m||model(src,img.naturalWidth,img.naturalHeight);const history=[...undoHistory.map(snapshot),snapshot(next)].slice(-50);rotate(next,delta);return editResult(next,img,history);}
+ // Provider coordinates follow the submitted rotation; editable marks remain in original-image coordinates.
+ function annotationModel(previous,arrows,runId=null){
+  const m=copyModel(previous),d=size(m);
+  if(!Array.isArray(arrows)||arrows.length>3||m.shapes.length+arrows.length>500)throw Error('Too many photo annotations.');
+  for(const arrow of arrows){
+   if(!arrow||!['x1','y1','x2','y2'].every(k=>Number.isFinite(arrow[k])&&arrow[k]>=0&&arrow[k]<=1)||Math.hypot(arrow.x2-arrow.x1,arrow.y2-arrow.y1)<.001)throw Error('The AI service returned an invalid arrow. No suggestions were applied.');
+   const a=toBase({x:arrow.x1*d.width,y:arrow.y1*d.height},m),b=toBase({x:arrow.x2*d.width,y:arrow.y2*d.height},m);
+   m.shapes.push({type:'arrow',x1:a.x,y1:a.y,x2:b.x,y2:b.y,color:RED,...(runId?{aiRunId:runId}:{})});
+  }
+  return m;
+ }
+ const sameEdit=(a,b)=>!!a&&!!b&&geometryKey(a)===geometryKey(b);
+ function pruneHistory(current,undoHistory=[]){const result=[];for(const item of undoHistory)if(!sameEdit(item,result.at(-1)))result.push(item);while(result.length&&sameEdit(result.at(-1),current))result.pop();return result;}
+ function savedHistory(undoHistory=[]){return pruneHistory(null,undoHistory).slice(-50).map(snapshot);}
+ function history(m,stored=[]){return m?pruneHistory(m,stored).slice(-50).map(snapshot):[];}
+ function canUndo(m,undoHistory=[]){return !!(m?.shapes?.length||pruneHistory(m,undoHistory).length);}
+ function undoModel(m,history){
+  while(history.length){const previous=history.pop();if(!sameEdit(m,previous))return restore(m,previous);}
+  const last=m?.shapes?.at(-1);if(!last)return null;
+  const next=copyModel(m),runId=last.type==='arrow'&&last.aiRunId;
+  if(runId)next.shapes=next.shapes.filter(s=>s.type!=='arrow'||s.aiRunId!==runId);else next.shapes.pop();return next;
+ }
+ async function annotate(src,arrows,previous=null,undoHistory=[],runId=null){
+  const img=await load(previous?.src||src),before=previous?copyModel(previous):model(src,img.naturalWidth,img.naturalHeight),next=annotationModel(before,arrows,runId);
+  return editResult(next,img,[...undoHistory.map(snapshot),snapshot(before)].slice(-50));
+ }
+ function clearAnnotationModel(previous,runId){return {...previous,shapes:previous.shapes.filter(shape=>shape.aiRunId!==runId).map(shape=>({...shape}))};}
+ async function clearAnnotation(src,previous,undoHistory=[],runId){
+  const next=clearAnnotationModel(previous,runId),changed=next.shapes.length!==previous.shapes.length;
+  return editResult(next,await load(previous.src),pruneHistory(next,undoHistory.map(m=>clearAnnotationModel(m,runId))),changed?undefined:src);
+ }
+ async function undo(src,previous=null,undoHistory=[]){
+  const history=undoHistory.map(snapshot),next=undoModel(previous,history);if(!next)return null;
+  return editResult(next,await load(next.src||src),history);
+ }
  async function mount(host,{src,pending=null,undoHistory=[],renderedSrc,tool='select',color=RED,maxHeight=300,onChange=()=>{},onState=()=>{}}){
   const img=await load(pending?.src||src);let m=pending?copyModel(pending):model(src,img.naturalWidth,img.naturalHeight),selected=-1,gesture=null,history=undoHistory.slice(-50).map(snapshot),disposed=false,currentTool=tool,currentColor=color,textStart=null,textBefore=null,initial=geometryKey(m),frame=null;
   host.innerHTML='<canvas tabindex="0" class="photo-inline-canvas" role="img" aria-label="Photo drawing area. Choose a tool, then click two points or drag. For arrow groups, drag the end handles to resize, the middle handle to change arrow height, and the blue handle to rotate. Press Escape to select and move marks."></canvas><input class="photo-inline-text" aria-label="Text on photo" placeholder="Type on photo" maxlength="200" hidden>';
@@ -100,7 +135,7 @@
   const changed=()=>geometryKey(m)!==initial,checkpoint=(before=m)=>{history.push(snapshot(before));if(history.length>50)history.shift();};
   // Autosave may read an input preview before blur; its Undo must still include the entire text edit.
   const effectiveHistory=()=>textBefore&&geometryKey(m)!==geometryKey(textBefore)?[...history.slice(-49),textBefore]:history;
-  const state=()=>({tool:currentTool,color:currentColor,selected:selected>=0,canUndo:!!effectiveHistory().length,changed:changed()});
+  const state=()=>({tool:currentTool,color:currentColor,selected:selected>=0,canUndo:canUndo(m,effectiveHistory()),changed:changed()});
   const resultKey=()=>JSON.stringify({turns:m.turns,shapes:m.shapes,history:effectiveHistory()});
   let cachedKey=resultKey(),notifiedKey=cachedKey,cachedEdit=editResult(m,img,history,renderedSrc);
   function result(){const key=resultKey();if(key!==cachedKey){cachedKey=key;cachedEdit=editResult(m,img,effectiveHistory());}return cachedEdit;}
@@ -127,8 +162,9 @@
   function finishShape(){if(gesture?.mode!=='draw')return;const s=gesture.shape;if(Math.hypot(s.x2-s.x1,s.y2-s.y1)*scale()>=4){checkpoint();fitGroup(s,m);m.shapes.push(s);selected=m.shapes.length-1;currentTool='select';}gesture=null;redraw();notify();}
   function cancelGesture(){if(!gesture)return;if(gesture.mode==='edit')m=restore(m,gesture.before);gesture=null;redraw();onState(state());}
   function setTool(next){finishText();cancelGesture();currentTool=next;selected=-1;redraw();onState(state());}
+  function selectAt(position){finishText();cancelGesture();currentTool='select';const d=size(m),p=toBase({x:clamp(position.x,0,1)*d.width,y:clamp(position.y,0,1)*d.height},m);selected=m.shapes.findLastIndex(s=>hit(s,p,9/scale()));if(selected>=0)currentColor=m.shapes[selected].color||RED;canvas.focus({preventScroll:true});redraw();onState(state());}
   function command(name){
-   finishText();cancelGesture();if(name==='undo'){if(history.length){m=restore(m,history.pop());selected=-1;notify();}}
+   finishText();cancelGesture();if(name==='undo'){const next=undoModel(m,history);if(next){m=next;selected=-1;notify();}}
    else if(name==='delete'){if(selected>=0){checkpoint();m.shapes.splice(selected,1);selected=-1;notify();}}
    else if(name==='left'||name==='right'){checkpoint();rotate(m,name==='left'?-1:1);notify();}
    else setTool(name);redraw();onState(state());
@@ -154,8 +190,8 @@
   canvas.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();cancelGesture();setTool('select');return;}if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'){ev.preventDefault();command('undo');return;}if(['Delete','Backspace'].includes(ev.key)){ev.preventDefault();command('delete');return;}const s=m.shapes[selected];if(ev.key==='Enter'&&s?.type==='text'){ev.preventDefault();editText(selected);return;}if(!s||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(ev.key))return;ev.preventDefault();const before=snapshot(m),step=(ev.shiftKey?16:3)/scale(),a=toBase({x:0,y:0},m),b=toBase({x:ev.key==='ArrowLeft'?-step:ev.key==='ArrowRight'?step:0,y:ev.key==='ArrowUp'?-step:ev.key==='ArrowDown'?step:0},m);move(s,b.x-a.x,b.y-a.y,m);if(geometryKey(m)!==geometryKey(before))checkpoint(before);redraw();notify();});
   input.addEventListener('pointerdown',ev=>ev.stopPropagation());input.addEventListener('input',()=>{if(textStart!==null){m.shapes[selected].text=input.value;redraw();notify();}});input.addEventListener('blur',finishText);input.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();finishText();canvas.focus();}if(ev.key==='Escape'){ev.preventDefault();m=restore(m,textBefore);textStart=null;textBefore=null;selected=-1;input.hidden=true;redraw();notify();canvas.focus();}});
   const observer=new ResizeObserver(redraw);observer.observe(host);redraw();onState(state());
-  return {setTool,command,setColor,get dirty(){return changed()||textStart!==null;},flush(){finishText();cancelGesture();notify();const edit=result();void edit.src;return edit;},dispose(){disposed=true;if(frame!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(frame);frame=null;observer.disconnect();host.classList.remove('photo-inline-active');},get model(){return copyModel(m);}};
+  return {setTool,selectAt,command,setColor,get dirty(){return changed()||textStart!==null;},flush(){finishText();cancelGesture();notify();const edit=result();void edit.src;return edit;},dispose(){disposed=true;if(frame!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(frame);frame=null;observer.disconnect();host.classList.remove('photo-inline-active');},get model(){return copyModel(m);}};
  }
- const api={RED,colors,icon,model,size,toView,toBase,rotate,add,bounds,move,hit,paint,turn,mount,arrowGroup,groupHandles,editGroup};
+ const api={RED,colors,icon,model,size,toView,toBase,rotate,add,bounds,move,hit,paint,turn,annotationModel,annotate,clearAnnotationModel,clearAnnotation,canUndo,undo,history,savedHistory,mount,arrowGroup,groupHandles,editGroup};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PhotoEditor=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

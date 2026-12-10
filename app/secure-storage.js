@@ -1,9 +1,9 @@
 'use strict';
 const {spawnSync}=require('node:child_process');
 const {randomBytes,createCipheriv,createDecipheriv}=require('node:crypto');
-const SERVICE='com.inspekhome.HomeKanban.local-secrets',ACCOUNT='encryption-key-v1';
-const PREFIX='homekanban-keychain-v1:';
-const AAD=Buffer.from('HomeKanban local secrets v1','utf8');
+const SERVICE='com.inspekhome.AIAnode.local-secrets',ACCOUNT='encryption-key-v1';
+const PREFIX='ai-anode-keychain-v1:';
+const AAD=Buffer.from('AI Anode local secrets v1','utf8');
 function fail(message){throw Object.assign(new Error(message),{status:400});}
 
 function createSecretProtector({platform=process.platform,run=spawnSync,random=randomBytes}={}){
@@ -17,22 +17,22 @@ function createSecretProtector({platform=process.platform,run=spawnSync,random=r
   if(result.status===44)return null; // errSecItemNotFound (-25300), as a process exit status.
   if(result.status!==0)fail('macOS Keychain access was denied or unavailable. Unlock your login keychain and try again.');
   const hex=String(result.stdout||'').trim();
-  if(!/^[a-f0-9]{64}$/.test(hex))fail('The HomeKanban keychain entry is invalid. Your saved settings were not changed.');
+  if(!/^[a-f0-9]{64}$/.test(hex))fail('The AI Anode keychain entry is invalid. Your saved settings were not changed.');
   return Buffer.from(hex,'hex');
  }
  function master(create){
   const existing=readMaster();if(existing)return existing;
-  if(!create)fail('The HomeKanban keychain entry is missing on this Mac. Re-enter your API or publishing key.');
+  if(!create)fail('The AI Anode keychain entry is missing on this Mac. Re-enter your API or publishing key.');
   const key=random(32),hex=key.toString('hex');
   // security -i consumes commands from stdin, without a shell or a command-line secret.
   // Every token is constant or generated hexadecimal; no user text is interpreted.
   // Do not use -U: an existing master key must never be overwritten, including a race.
   let result;
-  try{result=keychain(['-i','-q'],`add-generic-password -s ${SERVICE} -a ${ACCOUNT} -l HomeKanban-local-encryption-key -w ${hex}\n`);}
+  try{result=keychain(['-i','-q'],`add-generic-password -s ${SERVICE} -a ${ACCOUNT} -l AIAnode-local-encryption-key -w ${hex}\n`);}
   finally{key.fill(0);}
-  if(result.error||result.signal||![0,45].includes(result.status))fail('HomeKanban could not save its encryption key in macOS Keychain. Your saved settings were not changed.');
+  if(result.error||result.signal||![0,45].includes(result.status))fail('AI Anode could not save its encryption key in macOS Keychain. Your saved settings were not changed.');
   // Read back the persisted value (or the winner of a simultaneous first launch).
-  const saved=readMaster();if(!saved)fail('HomeKanban could not verify its macOS Keychain entry. Your saved settings were not changed.');
+  const saved=readMaster();if(!saved)fail('AI Anode could not verify its macOS Keychain entry. Your saved settings were not changed.');
   return saved;
  }
  return function protectSecret(value,decrypt=false){

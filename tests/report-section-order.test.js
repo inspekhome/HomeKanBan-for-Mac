@@ -4,7 +4,7 @@ const {seed,ratings,categories}=require('../app/seed'),{reportHTML}=require('../
 function client(){
  const state=seed(),events=new Map(),nodes=new Map(),rows=new Map(),handles=new Map();let hit=null,frame=null;
  const node=key=>{if(!nodes.has(key))nodes.set(key,{content:'test-token',scrollTop:70,style:{},classList:{toggle(){}},addEventListener(){},focus(){},getBoundingClientRect:()=>({top:0,bottom:600})});return nodes.get(key);};
- const ctx=vm.createContext({initialState:state,initialRatings:ratings,initialCategories:categories,Wording:require('../app/public/wording'),structuredClone,crypto,setTimeout:()=>1,clearTimeout(){},requestAnimationFrame:fn=>{frame=fn;return 1;},cancelAnimationFrame:()=>frame=null,document:{querySelector:node,getElementById:node,querySelectorAll:s=>s==='.report-section-row'?[...rows.values()]:[],elementFromPoint:()=>hit,addEventListener:(name,fn)=>events.set(name,fn)},window:{location:{hash:'#check-section-0'},history:{replaceState(a,b,hash){ctx.window.location.hash=hash;}},addEventListener(){},scrollBy(){}}});
+ const ctx=vm.createContext({PhotoEditor:require('../app/public/photo-editor'),initialState:state,initialRatings:ratings,initialCategories:categories,Wording:require('../app/public/wording'),structuredClone,crypto,setTimeout:()=>1,clearTimeout(){},requestAnimationFrame:fn=>{frame=fn;return 1;},cancelAnimationFrame:()=>frame=null,document:{querySelector:node,getElementById:node,querySelectorAll:s=>s==='.report-section-row'?[...rows.values()]:[],elementFromPoint:()=>hit,addEventListener:(name,fn)=>events.set(name,fn)},window:{location:{hash:'#check-section-0'},history:{replaceState(a,b,hash){ctx.window.location.hash=hash;}},addEventListener(){},scrollBy(){}}});
  const source=fs.readFileSync(require.resolve('../app/public/app.js'),'utf8');
  vm.runInContext(source.slice(0,source.lastIndexOf('\nboot().catch'))+`
  state=initialState;ratings=initialRatings;categories=initialCategories;state.profile.name='Test inspector';
@@ -51,7 +51,7 @@ test('report navigation has square colored drag handles without section numbers 
 });
 test('report section order survives save, backup, restore and restart and controls web export order',async()=>{
  const c=client(),id=c.h.r.sections[0].id;c.h.move(id,3);const base=path.resolve('work/tests');fs.mkdirSync(base,{recursive:true});const dir=fs.mkdtempSync(path.join(base,'report-section-order-'));let app=createApp({dataDir:dir,port:0});
- try{const url=await app.start(),home=await(await fetch(url)).text(),headers={'X-Solo-Token':home.match(/name="solo-token" content="([a-f0-9]+)"/)[1],'Content-Type':'application/json'};
+ try{const url=await app.start(),home=await(await fetch(url)).text(),headers={'X-AI-Anode-Token':home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1],'Content-Type':'application/json'};
   let response=await fetch(url+'/api/state',{method:'PUT',headers,body:JSON.stringify({revision:0,state:c.state})});assert.equal(response.status,200);
   const backup=await(await fetch(url+'/api/backup',{headers})).json();response=await fetch(url+'/api/restore',{method:'POST',headers,body:JSON.stringify({revision:1,backup})});assert.equal(response.status,200);
   const preview=await(await fetch(url+'/api/reports/report-under-test/html',{headers})).text(),web=await(await fetch(url+'/api/reports/report-under-test/html?download=1',{headers})).text();assert.equal(preview,web);assert.ok(web.indexOf('<h3>Exterior</h3>')<web.indexOf('<h3>Structure</h3>'));

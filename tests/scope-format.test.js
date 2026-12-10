@@ -44,11 +44,11 @@ test('shared PDF preview, PDF and Web HTML renders safe formatted scope without 
 test('formatted template and report scope survives HTTP save, backup, restore and a fresh server',async()=>{
  const {state}=sample(),dataDir=fs.mkdtempSync(path.resolve('work/scope-format-test-'));let app=createApp({dataDir,port:0});
  try{
-  let url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="solo-token" content="([a-f0-9]+)"/)[1],headers={'X-Solo-Token':token,'Content-Type':'application/json'};
+  let url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1],headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'};
   const request=(route,body,method='POST')=>fetch(url+route,{method,headers,body:JSON.stringify(body)});
   assert.equal((await request('/api/state',{state,revision:0},'PUT')).status,200);
   const backup=await(await fetch(url+'/api/backup',{headers})).json();assert.deepEqual(backup.state,state);
   assert.equal((await request('/api/restore',{backup,revision:1})).status,200);await app.close();app=createApp({dataDir,port:0});url=await app.start();assert.deepEqual(app.read().state,state);
-  home=await(await fetch(url)).text();headers={'X-Solo-Token':home.match(/name="solo-token" content="([a-f0-9]+)"/)[1]};const response=await fetch(url+'/api/reports/scope-format-test/html',{headers});assert.equal(response.status,200);const html=await response.text();assert.ok(html.includes('font-size:14pt'));
+  home=await(await fetch(url)).text();headers={'X-AI-Anode-Token':home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1]};const response=await fetch(url+'/api/reports/scope-format-test/html',{headers});assert.equal(response.status,200);const html=await response.text();assert.ok(html.includes('font-size:14pt'));
  }finally{await app.close();}
 });

@@ -8,7 +8,7 @@ function testSecretProtector(){
  const master=randomBytes(32).toString('hex');
  return createSecretProtector({platform:'darwin',run(command,args){
   assert.equal(command,'/usr/bin/security');
-  assert.deepEqual(args,['find-generic-password','-s','com.inspekhome.HomeKanban.local-secrets','-a','encryption-key-v1','-w']);
+  assert.deepEqual(args,['find-generic-password','-s','com.inspekhome.AIAnode.local-secrets','-a','encryption-key-v1','-w']);
   return {status:0,stdout:master+'\n'};
  }});
 }

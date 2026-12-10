@@ -7,8 +7,8 @@ test('an open server uses updated renderer files for preview, web download and P
  fs.cpSync(path.resolve('app'),copy,{recursive:true});
  const app=require(path.join(copy,'server')).createApp({dataDir,port:0});
  try{
-  const url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="solo-token" content="([a-f0-9]+)"/)[1];
-  const request=(route,method='GET',body)=>fetch(url+route,{method,headers:{'X-Solo-Token':token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+  const url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1];
+  const request=(route,method='GET',body)=>fetch(url+route,{method,headers:{'X-AI-Anode-Token':token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
   const data=app.read(),t=data.state.templates[0];
   const report={id:'sync-report',address:'TEST ONLY',client:'Test',date:'2026-10-24',time:'',weather:'',email:'',phone:'',notes:'',scope:'Test only',notice:t.notice,status:'draft',inspector:{...data.state.profile,name:'Test'},sections:structuredClone(t.sections),findings:[{id:'first',origin:'summary',location:'',text:'Latest saved observation.',category:'Defect/Action Needed',includeInSummary:true,photos:[]}]};
   report.sections[0].items.forEach((item,index)=>item.rating=['I','NI','NP','D'][index]);
@@ -56,13 +56,13 @@ test('an open server uses updated renderer files for preview, web download and P
 test('a controlled update preserves the existing session and data while normal restarts rotate sessions',async()=>{
  const dataDir=fs.mkdtempSync(path.resolve('work/session-handoff-test-')),sessionToken='ab'.repeat(32);
  let app=createApp({dataDir,port:0,sessionToken}),url=await app.start();
- const headers={'X-Solo-Token':sessionToken};
+ const headers={'X-AI-Anode-Token':sessionToken};
  try{
   const before=app.read();before.state.profile.name='Preserved inspector';
   assert.equal((await fetch(url+'/api/state',{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(before)})).status,200);
   const saved=app.read();await app.close();app=createApp({dataDir,port:0,sessionToken});url=await app.start();
   assert.deepEqual(await(await fetch(url+'/api/backup',{headers})).json().then(x=>({revision:x.revision,state:x.state})),saved);
-  assert.equal((await fetch(url+'/api/state',{headers:{Cookie:'solo_session='+sessionToken}})).status,200);
+  assert.equal((await fetch(url+'/api/state',{headers:{Cookie:'ai_anode_session='+sessionToken}})).status,200);
   assert.equal((await fetch(url+'/api/state',{headers:{...headers,Origin:'https://untrusted.invalid'}})).status,403);
   await app.close();app=createApp({dataDir,port:0});url=await app.start();
   assert.equal((await fetch(url+'/api/state',{headers})).status,401);

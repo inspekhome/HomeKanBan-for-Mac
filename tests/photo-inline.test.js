@@ -11,6 +11,15 @@ function environment(){
  const pointer=(type,x,y)=>events.get('canvas:'+type)({button:0,pointerId:1,clientX:x,clientY:y,preventDefault(){},stopPropagation(){}});
  return {P:context.module.exports,host,input,events,pointer};
 }
+
+test('outside-photo Undo uses the same history and saved AI group behavior without mounting an editor',async()=>{
+ const c=environment(),base=c.P.model('original-evidence',1200,800);base.turns=2;base.shapes.push({type:'rect',x1:10,y1:20,x2:30,y2:40,color:'blue'});
+ const earlier=c.P.annotationModel(base,[{x1:.1,y1:.1,x2:.2,y2:.2}],'earlier'),current=c.P.annotationModel(earlier,[{x1:.3,y1:.3,x2:.4,y2:.4}],'latest'),before=JSON.stringify(current);
+ let edit=await c.P.undo('annotated',current);
+ assert.equal(edit.model.shapes.filter(s=>s.aiRunId==='latest').length,0);assert.equal(edit.model.shapes.filter(s=>s.aiRunId==='earlier').length,1);assert.equal(JSON.stringify(current),before);assert.equal(edit.history.length,0);
+ edit=await c.P.undo(edit.src,edit.model);assert.equal(JSON.stringify(edit.model),JSON.stringify(base));edit=await c.P.undo(edit.src,edit.model);assert.equal(edit.model.shapes.length,0);assert.equal(edit.model.turns,base.turns);assert.equal(await c.P.undo(edit.src,edit.model),null);assert.equal(c.events.size,0);
+ const history=[earlier],changed=c.P.model('different',1200,800);edit=await c.P.undo('annotated',changed,history);assert.equal(JSON.stringify(edit.model),JSON.stringify({...earlier,src:changed.src,width:changed.width,height:changed.height}));assert.equal(history.length,1);assert.equal(edit.history.length,0);
+});
 test('choosing a tool adds nothing until two endpoints are set, and unfinished marks can be cancelled',async()=>{
  const c=environment(),ed=await c.P.mount(c.host,{src:'test',tool:'arrow'});assert.equal(ed.model.shapes.length,0);
  c.pointer('pointerdown',40,50);c.pointer('pointerup',40,50);assert.equal(ed.model.shapes.length,0);
@@ -65,4 +74,102 @@ test('end arrows and a line coexist; remount, rotation and cancelled edits prese
  ed.command('line');c.pointer('pointerdown',60,60);c.pointer('pointermove',200,90);c.pointer('pointerup',200,90);assert.equal(ed.model.shapes.length,2);assert.equal(ed.model.shapes[1].type,'line');assert.equal(ed.model.shapes[1].color,c.P.RED);
  ed.flush();ed.dispose();ed=await c.P.mount(c.host,{src:'test',pending:saved.model,undoHistory:saved.history,onChange:value=>saved=value});
  ed.command('right');assert.equal(ed.model.turns,1);assert.equal(ed.model.shapes[0].type,'end-arrows');ed.command('undo');assert.equal(ed.model.turns,0);ed.command('undo');assert.equal(ed.model.shapes.length,1);ed.dispose();
+});
+
+for(const type of ['arrow','arrow-row','text'])test(`a preview click selects a restored ${type} for direct move, resize and Undo at every photo rotation`,async()=>{
+ for(let turns=0;turns<4;turns++){
+  const c=environment(),pending=c.P.model('test',1200,800);pending.turns=turns;
+  const shape={type,x1:200,y1:300,x2:800,y2:300,color:c.P.RED,...(type==='arrow-row'?{height:120}:type==='text'?{y1:250,y2:380,text:'Leak',fontSize:50}:{})};pending.shapes.push(shape);
+  let status,saved,changes=0;const ed=await c.P.mount(c.host,{src:'test',pending,onState:value=>status=value,onChange:value=>{saved=value;changes++;}}),before=JSON.stringify(ed.model);
+  const normalized=p=>{const v=c.P.toView(p,pending),d=c.P.size(pending);return {x:v.x/d.width,y:v.y/d.height};},screen=p=>{const n=normalized(p);return {x:10+n.x*300,y:20+n.y*200};};
+  const center=type==='arrow-row'?c.P.arrowGroup(shape).center:{x:(shape.x1+shape.x2)/2,y:(shape.y1+shape.y2)/2};
+  ed.selectAt(normalized(center));assert.equal(status.selected,true);assert.equal(status.tool,'select');assert.equal(status.canUndo,true);assert.equal(changes,0);assert.equal(JSON.stringify(ed.model),before);
+  let start=screen(center),end=screen({x:center.x+40,y:center.y+24});c.pointer('pointerdown',start.x,start.y);c.pointer('pointermove',end.x,end.y);c.pointer('pointerup',end.x,end.y);
+  let actual=ed.model.shapes[0];assert.ok(Math.abs(actual.x1-shape.x1-40)<.001);assert.ok(Math.abs(actual.y1-shape.y1-24)<.001);assert.equal(saved.history.length,1);
+  ed.command('undo');assert.equal(JSON.stringify(ed.model),before);
+  const endpoint={x:shape.x2,y:shape.y2};ed.selectAt(normalized(endpoint));start=screen(endpoint);end=screen({x:endpoint.x+40,y:endpoint.y+24});c.pointer('pointerdown',start.x,start.y);c.pointer('pointermove',end.x,end.y);c.pointer('pointerup',end.x,end.y);
+  actual=ed.model.shapes[0];assert.equal(actual.x1,shape.x1);assert.equal(actual.y1,shape.y1);assert.ok(Math.abs(actual.x2-shape.x2-40)<.001);assert.ok(Math.abs(actual.y2-shape.y2-24)<.001);
+  ed.command('undo');assert.equal(JSON.stringify(ed.model),before);ed.dispose();
+ }
+});
+
+test('Undo removes retained legacy manual marks without inventing earlier positions or image data',async()=>{
+ const c=environment(),plain=c.P.model('original-evidence',1200,800);c.P.add(plain,'arrow');
+ assert.equal(c.P.canUndo(),false);assert.equal(c.P.canUndo(plain),true);assert.equal(c.P.canUndo(plain,[plain]),true);
+ plain.shapes[0].aiRunId='';assert.equal(c.P.canUndo(plain),true);
+ let status,changes=0;const ed=await c.P.mount(c.host,{src:'flattened-preview',pending:plain,onState:value=>status=value,onChange:()=>changes++});
+ assert.equal(status.canUndo,true);ed.command('undo');assert.equal(changes,1);assert.equal(ed.model.shapes.length,0);assert.equal(ed.model.src,'original-evidence');assert.equal(status.canUndo,false);ed.command('undo');assert.equal(changes,1);ed.dispose();
+ const tagged=c.P.annotationModel(plain,[{x1:.2,y1:.2,x2:.4,y2:.4}],'saved-run');assert.equal(c.P.canUndo(tagged),true);
+});
+
+test('saved marks without history undo newest manual marks then AI groups while retaining rotation and original evidence',async()=>{
+ const c=environment(),base=c.P.model('original-evidence',1200,800);base.turns=3;c.P.add(base,'rect');
+ let pending=c.P.annotationModel(base,[{x1:.2,y1:.2,x2:.4,y2:.4}],'earlier-run');
+ pending=c.P.annotationModel(pending,[{x1:.3,y1:.2,x2:.5,y2:.4},{x1:.5,y1:.5,x2:.7,y2:.7}],'latest-run');c.P.add(pending,'arrow');
+ const original=JSON.stringify(pending);let status,saved,changes=0;
+ let ed=await c.P.mount(c.host,{src:'saved-flattened-preview',pending:JSON.parse(original),onState:value=>status=value,onChange:value=>{saved=value;changes++;}});
+ assert.equal(status.canUndo,true);ed.command('undo');assert.equal(ed.model.shapes.length,4);assert.equal(ed.model.shapes.filter(s=>s.aiRunId==='latest-run').length,2);assert.equal(saved.history.length,0);
+ ed.dispose();ed=await c.P.mount(c.host,{src:saved.src,pending:saved.model,onState:value=>status=value,onChange:value=>{saved=value;changes++;}});
+ c.events.get('canvas:keydown')({key:'z',ctrlKey:true,preventDefault(){}});
+ assert.equal(ed.model.shapes.filter(s=>s.aiRunId==='latest-run').length,0);assert.equal(ed.model.shapes.filter(s=>s.aiRunId==='earlier-run').length,1);assert.equal(status.canUndo,true);
+ ed.command('undo');assert.equal(JSON.stringify(ed.model),JSON.stringify(base));assert.equal(changes,3);assert.equal(status.canUndo,true);
+ ed.command('undo');assert.equal(ed.model.shapes.length,0);assert.equal(ed.model.turns,3);assert.equal(ed.model.src,'original-evidence');assert.equal(status.canUndo,false);assert.equal(JSON.stringify(pending),original);ed.dispose();
+ ed=await c.P.mount(c.host,{src:saved.src,pending:saved.model,onState:value=>status=value});assert.equal(status.canUndo,false);ed.dispose();
+});
+
+test('Undo consumes current manual edits and rotations before removing saved AI arrows',async()=>{
+ const c=environment(),base=c.P.model('original-evidence',1200,800);c.P.add(base,'circle');
+ const pending=c.P.annotationModel(base,[{x1:.2,y1:.2,x2:.4,y2:.4}],'saved-run');let status,saved;
+ const ed=await c.P.mount(c.host,{src:'saved-preview',pending,tool:'rect',onState:value=>status=value,onChange:value=>saved=value});
+ c.pointer('pointerdown',40,60);c.pointer('pointermove',110,130);c.pointer('pointerup',110,130);ed.command('right');assert.equal(saved.history.length,2);
+ ed.command('undo');assert.equal(ed.model.turns,0);assert.equal(ed.model.shapes.length,3);assert.equal(saved.history.length,1);
+ ed.command('undo');assert.equal(JSON.stringify(ed.model),JSON.stringify(pending));assert.equal(saved.history.length,0);assert.equal(status.canUndo,true);
+ ed.command('undo');assert.equal(JSON.stringify(ed.model),JSON.stringify(base));assert.equal(saved.history.length,0);assert.equal(status.canUndo,true);ed.dispose();
+});
+
+test('clearing AI annotations sanitizes every undo snapshot so neither Undo path restores them',async()=>{
+ const c=environment(),base=c.P.model('original-evidence',1200,800);c.P.add(base,'circle');
+ const annotated=await c.P.annotate('original-evidence',[{x1:.2,y1:.2,x2:.4,y2:.4}],base,[],'run-to-clear');let saved,status;
+ let ed=await c.P.mount(c.host,{src:annotated.src,pending:annotated.model,undoHistory:annotated.history,tool:'rect',onChange:value=>saved=value});
+ c.pointer('pointerdown',40,60);c.pointer('pointermove',110,130);c.pointer('pointerup',110,130);ed.dispose();
+ const cleared=await c.P.clearAnnotation(saved.src,saved.model,saved.history,'run-to-clear');assert.equal(cleared.history.length,1);assert.ok(cleared.history.every(m=>m.shapes.every(s=>!s.aiRunId)));
+ ed=await c.P.mount(c.host,{src:cleared.src,pending:cleared.model,undoHistory:cleared.history,onState:value=>status=value});
+ ed.command('undo');assert.ok(ed.model.shapes.every(s=>!s.aiRunId));
+ assert.equal(JSON.stringify(ed.model),JSON.stringify(base));assert.equal(status.canUndo,true);ed.command('undo');assert.equal(ed.model.shapes.length,0);assert.equal(status.canUndo,false);ed.dispose();
+});
+
+test('compact saved history restores manual, AI and rotation changes in one sequence after JSON reload',async()=>{
+ const c=environment(),source='single-original-source';let edit,saved;
+ let ed=await c.P.mount(c.host,{src:source,tool:'line',onChange:value=>edit=value});
+ c.pointer('pointerdown',40,60);c.pointer('pointermove',110,130);c.pointer('pointerup',110,130);ed.dispose();
+ const manual=JSON.stringify(edit.model.shapes);
+ edit=await c.P.annotate(edit.src,[{x1:.2,y1:.2,x2:.4,y2:.4},{x1:.5,y1:.5,x2:.7,y2:.7}],edit.model,edit.history,'shared-run');
+ ed=await c.P.mount(c.host,{src:edit.src,pending:edit.model,undoHistory:edit.history,tool:'rect',onChange:value=>edit=value});
+ c.pointer('pointerdown',60,80);c.pointer('pointermove',150,150);c.pointer('pointerup',150,150);ed.command('right');ed.flush();ed.dispose();
+ saved=JSON.parse(JSON.stringify({editModel:edit.model,editHistory:c.P.savedHistory(edit.history)}));
+ assert.equal(saved.editHistory.length,4);assert.ok(saved.editHistory.every(h=>Object.keys(h).sort().join(',')==='shapes,turns'));assert.equal(JSON.stringify(saved.editHistory).includes(source),false);
+ const restored=c.P.history(saved.editModel,saved.editHistory);restored[0].shapes.push({type:'circle'});assert.equal(saved.editHistory[0].shapes.length,0,'restored history is detached');
+ ed=await c.P.mount(c.host,{src:edit.src,pending:saved.editModel,undoHistory:c.P.history(saved.editModel,saved.editHistory),onChange:value=>edit=value});
+ ed.command('undo');assert.equal(ed.model.turns,0);assert.equal(ed.model.shapes.length,4);ed.dispose();
+ edit=await c.P.undo(edit.src,edit.model,edit.history);assert.equal(edit.model.shapes.length,3);
+ edit=await c.P.undo(edit.src,edit.model,edit.history);assert.equal(JSON.stringify(edit.model.shapes),manual);
+ ed=await c.P.mount(c.host,{src:edit.src,pending:edit.model,undoHistory:edit.history});ed.command('undo');assert.equal(ed.model.shapes.length,0);assert.equal(ed.model.src,source);ed.dispose();
+ const bounded=c.P.savedHistory(Array.from({length:75},(_,i)=>({...saved.editModel,turns:i%4,shapes:[]})));assert.equal(bounded.length,50);assert.equal(bounded[0].turns,25%4);
+});
+
+test('selecting a mark without changing it does not consume an Undo step',async()=>{
+ const c=environment();let saved;const ed=await c.P.mount(c.host,{src:'test',tool:'line',onChange:value=>saved=value});
+ c.pointer('pointerdown',50,70);c.pointer('pointermove',150,170);c.pointer('pointerup',150,170);assert.equal(saved.history.length,1);
+ c.pointer('pointerdown',100,120);c.pointer('pointerup',100,120);assert.equal(saved.history.length,1);
+ ed.command('undo');assert.equal(ed.model.shapes.length,0);assert.equal(saved.history.length,0);ed.dispose();
+});
+
+test('AI clearing and legacy duplicate snapshots never leave a visually empty Undo step',async()=>{
+ const c=environment(),empty=c.P.model('source',1200,800),manual=c.P.model('source',1200,800);c.P.add(manual,'rect');
+ const ai=await c.P.annotate('source',[{x1:.2,y1:.2,x2:.4,y2:.4}],manual,[empty],'run-to-clear');
+ const cleared=await c.P.clearAnnotation(ai.src,ai.model,[...ai.history,ai.model,ai.model],'run-to-clear');
+ assert.equal(cleared.history.length,1);assert.equal(cleared.history[0].shapes.length,0);assert.equal(c.P.canUndo(cleared.model,cleared.history),true);
+ const edit=await c.P.undo(cleared.src,cleared.model,[...cleared.history,cleared.model,cleared.model]);assert.equal(edit.model.shapes.length,0);assert.equal(edit.history.length,0);
+ assert.equal(c.P.canUndo(empty,[empty,empty]),false);assert.equal(c.P.history(empty,c.P.savedHistory([empty,empty])).length,0);
+ assert.equal(await c.P.undo('source',empty,[empty,empty]),null);
 });

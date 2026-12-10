@@ -12,7 +12,7 @@ import sys
 import tarfile
 import tempfile
 
-APP_NAME = "HomeKanBan for Mac"
+APP_NAME = "AI Anode for Mac"
 APP_BUNDLE_NAME = f"{APP_NAME}.app"
 
 
@@ -21,7 +21,7 @@ def main():
     builder = runpy.run_path(str(source / "scripts/build-macos.py"))
     version = builder["VERSION"]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", default=str(source / "dist" / f"HomeKanBan-for-Mac-v{version}"),
+    parser.add_argument("--output", default=str(source / "dist" / f"AI-Anode-for-Mac-v{version}"),
                         help="New archive/receipt folder; existing builds are never overwritten")
     parser.add_argument("--app-output", default=str(Path.home() / "Applications" / APP_BUNDLE_NAME),
                         help="New local app path outside iCloud/other synced folders")
@@ -73,8 +73,8 @@ def main():
     # Signing in iCloud Documents is unreliable: File Provider can reattach
     # FinderInfo between codesign and verification. Build in local temporary
     # storage and put the runnable app in the user's local Applications folder.
-    with tempfile.TemporaryDirectory(prefix="homekanban-mac-build-") as staging:
-        portable = Path(staging) / "HomeKanban-Portable"
+    with tempfile.TemporaryDirectory(prefix="ai-anode-mac-build-") as staging:
+        portable = Path(staging) / "AI-Anode-Portable"
         subprocess.run([sys.executable, str(source / "scripts/build-macos.py"),
                         "--source", str(source), "--runtime-archive", str(archive),
                         "--host-node", str(runtime), "--output", str(portable)], check=True)

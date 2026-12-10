@@ -10,7 +10,7 @@ function client(){
  };
  function snapshot(model){return {turns:model.turns,shapes:structuredClone(model.shapes)};}
  function edit(model,history){let rendered;return {model:structuredClone(model),history:structuredClone(history),get src(){if(rendered===undefined){encodes++;rendered=model.turns===0&&!model.shapes.length?model.src:'data:image/jpeg;base64,'+Buffer.from(JSON.stringify(snapshot(model))).toString('base64');}return rendered;}};}
- const photoAPI={icon:()=>'',async turn(src,delta,pending,undoHistory=[]){const model=structuredClone(pending||{src,width:640,height:360,turns:0,shapes:[]}),history=[...structuredClone(undoHistory),snapshot(model)];model.turns=(model.turns+delta+4)%4;return edit(model,history);},async mount(host,options){
+ const photoAPI={...require('../app/public/photo-editor'),icon:()=>'',async turn(src,delta,pending,undoHistory=[]){const model=structuredClone(pending||{src,width:640,height:360,turns:0,shapes:[]}),history=[...structuredClone(undoHistory),snapshot(model)];model.turns=(model.turns+delta+4)%4;return edit(model,history);},async mount(host,options){
   const model=structuredClone(options.pending||{src:options.src,width:640,height:360,turns:0,shapes:[]});let history=structuredClone(options.undoHistory||[]),latest=null;
   const emit=()=>{latest=edit(model,history);options.onChange(latest);options.onState({tool:'select',canUndo:!!history.length,changed:true});};
   const controller={options,disposed:false,draw(type){history.push(snapshot(model));model.shapes.push({type,x1:10,y1:20,x2:100,y2:120});emit();},command(tool){if(tool==='undo'&&history.length){Object.assign(model,history.pop());emit();}},flush(){if(latest)void latest.src;return latest;},dispose(){this.disposed=true;},get dirty(){return !!latest;}};

@@ -31,11 +31,11 @@ test('failed theme save stays visible as unsaved and can be retried through norm
 test('workspace theme survives database restart and backup/restore',async()=>{
  const dataDir=fs.mkdtempSync(path.resolve('work/theme-persistence-'));let instance=createApp({dataDir,port:0});
  try{
-  let url=await instance.start(),home=await(await fetch(url)).text(),token=home.match(/name="solo-token" content="([a-f0-9]+)"/)[1],headers={'X-Solo-Token':token,'Content-Type':'application/json'};
+  let url=await instance.start(),home=await(await fetch(url)).text(),token=home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1],headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'};
   const data=instance.read();data.state.preferences={theme:'black-gray'};validateState(data.state);assert.equal((await fetch(url+'/api/state',{method:'PUT',headers,body:JSON.stringify(data)})).status,200);
   const backup=await(await fetch(url+'/api/backup',{headers})).json();assert.equal(backup.state.preferences.theme,'black-gray');
   await instance.close();instance=createApp({dataDir,port:0});url=await instance.start();assert.equal(instance.read().state.preferences.theme,'black-gray');
-  home=await(await fetch(url)).text();token=home.match(/name="solo-token" content="([a-f0-9]+)"/)[1];headers={'X-Solo-Token':token,'Content-Type':'application/json'};
+  home=await(await fetch(url)).text();token=home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1];headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'};
   assert.equal((await fetch(url+'/api/restore',{method:'POST',headers,body:JSON.stringify({backup,revision:instance.read().revision})})).status,200);assert.equal(instance.read().state.preferences.theme,'black-gray');
  }finally{await instance.close();}
 });

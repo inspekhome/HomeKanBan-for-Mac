@@ -14,7 +14,7 @@ import zipfile
 NODE_VERSION = "24.19.0"
 RUNTIME_NAME = f"node-v{NODE_VERSION}-darwin-arm64.tar.gz"
 RUNTIME_SHA256 = "8294b7aa9b03997481c06babf1e8b270c859358f27da57a11509afe537ac381d"
-VERSION = "0.18.99"
+VERSION = "0.1.10"
 
 
 def sha256(data):
@@ -87,7 +87,7 @@ def build(args):
         raise ValueError("Choose a new output directory; existing packages are never overwritten")
     manifest = json.loads((source / "scripts/public-files.json").read_text(encoding="utf-8-sig"))
     if manifest["version"] != VERSION:
-        raise ValueError("This reviewed builder is pinned to HomeKanban 0.18.99")
+        raise ValueError("This reviewed builder is pinned to AI Anode for Mac 0.1.10")
     runtime_archive = Path(args.runtime_archive).resolve()
     if sha256(runtime_archive.read_bytes()) != RUNTIME_SHA256:
         raise ValueError("The runtime does not match the official Node.js SHA-256")
@@ -127,26 +127,26 @@ def build(args):
         ("docs/WEB-HOSTING.md", "WEB-HOSTING.md"),
         ("LICENSE", "LICENSE"),
         ("THIRD_PARTY_NOTICES.md", "THIRD_PARTY_NOTICES.md"),
-        ("scripts/macos/Start-HomeKanban.command", "Start-HomeKanban.command"),
+        ("scripts/macos/Start-AI-Anode.command", "Start-AI-Anode.command"),
     ):
         shutil.copyfile(source / source_file, output / target_file)
-    launch = output / "Start-HomeKanban.command"
+    launch = output / "Start-AI-Anode.command"
     launcher_text = launch.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     write_text(launch, launcher_text)
     (output / "icons").mkdir()
-    (output / "icons/HomeKanban.icns").write_bytes(icns_from_ico((source / "app/public/branding/homekanban.ico").read_bytes()))
-    shutil.copyfile(source / "app/public/branding/homekanban-icon.png", output / "icons/HomeKanban.png")
-    for relative in ("Start-HomeKanban.command", "runtime/node"):
+    (output / "icons/AIAnode.icns").write_bytes(icns_from_ico((source / "app/public/branding/ai-anode.ico").read_bytes()))
+    shutil.copyfile(source / "app/public/branding/ai-anode.png", output / "icons/AIAnode.png")
+    for relative in ("Start-AI-Anode.command", "runtime/node"):
         (output / relative).chmod(0o755)
     info = {
-        "product": "HomeKanban", "version": VERSION, "platform": "darwin", "arch": "arm64",
+        "product": "AI Anode for Mac", "version": VERSION, "platform": "darwin", "arch": "arm64",
         "minimumMacOS": "13.5", "distribution": "portable-preview",
         "nodeVersion": NODE_VERSION, "runtimeArchive": RUNTIME_NAME,
         "runtimeArchiveSHA256": RUNTIME_SHA256, "nodeBinarySHA256": sha256(contents["bin/node"]),
         "macHardwareAcceptance": "pending", "developerIdSigned": False, "notarized": False,
     }
     write_text(output / "BUILD-INFO.json", json.dumps(info, indent=2) + "\n")
-    digest = write_zip(output, archive, {"Start-HomeKanban.command", "runtime/node"})
+    digest = write_zip(output, archive, {"Start-AI-Anode.command", "runtime/node"})
     print(json.dumps({"archive": str(archive), "bytes": archive.stat().st_size, "sha256": digest,
                       "nodeSHA256": info["nodeBinarySHA256"], "macHardwareAcceptance": "pending"}))
 

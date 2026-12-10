@@ -1,7 +1,7 @@
 'use strict';
 const wordingSelections=new WeakMap();
 const wordingEditors=new WeakMap();
-const NOTE_TYPING_KEY='soloinspect-note-typing-v1';
+const NOTE_TYPING_KEY='ai-anode-note-typing-v1';
 let noteTypingPreference;
 function noteTypingSettings(){
  if(noteTypingPreference===undefined){
@@ -163,6 +163,6 @@ function syncWordingEditor(editor){
 document.addEventListener('selectionchange',rememberWordingSelection);
 document.addEventListener('pointerdown',ev=>{const bar=ev.target.closest('[data-wording-toolbar],.note-voice-tools');if(!bar)return;rememberWordingSelection();if(ev.target.closest('button'))ev.preventDefault();});
 document.addEventListener('click',ev=>{const button=ev.target.closest('[data-wording-command]');if(!button)return;const editor=document.getElementById(button.closest('[data-wording-toolbar]').dataset.wordingToolbar);formatWording(editor,button.dataset.wordingCommand);});
-document.addEventListener('click',ev=>{const button=ev.target.closest('[data-wording-color]');if(!button)return;if(typeof supportedTextColors!=='undefined'&&!supportedTextColors.includes(button.dataset.wordingColor)){toast('Save your current work, then exit and reopen HomeKanban to use the updated text colors.',true);return;}const editor=document.getElementById(button.closest('[data-wording-toolbar]').dataset.wordingToolbar);formatWording(editor,'color',button.dataset.wordingColor);});
+document.addEventListener('click',ev=>{const button=ev.target.closest('[data-wording-color]');if(!button)return;if(typeof supportedTextColors!=='undefined'&&!supportedTextColors.includes(button.dataset.wordingColor)){toast('Save your current work, then exit and reopen AI Anode for Mac to use the updated text colors.',true);return;}const editor=document.getElementById(button.closest('[data-wording-toolbar]').dataset.wordingToolbar);formatWording(editor,'color',button.dataset.wordingColor);});
 document.addEventListener('change',ev=>{const select=ev.target.closest('[data-wording-size]');if(!select||(!Wording.scopeSizes.includes(select.value)&&select.value!==''))return;const editor=document.getElementById(select.closest('[data-wording-toolbar]').dataset.wordingToolbar);formatWording(editor,'size',select.value||false);});
 document.addEventListener('drop',ev=>{if(ev.target.closest('.wording-editor'))ev.preventDefault();});

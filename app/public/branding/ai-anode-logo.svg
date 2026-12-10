@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="180" viewBox="0 0 820 180" role="img" aria-label="AI anode"><svg xmlns="http://www.w3.org/2000/svg" x="0" y="0" width="180" height="180" viewBox="0 0 512 512" role="img" aria-label="AI anode red A icon">
+ <defs><linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff4b4b"/><stop offset=".48" stop-color="#e8263e"/><stop offset="1" stop-color="#b80e2e"/></linearGradient></defs>
+ <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#red)"/>
+ <rect x="24" y="24" width="464" height="464" rx="104" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>
+ <path d="M119 384 219 132Q226 112 245 112H267Q286 112 293 132L393 384H319L300 329H212L193 384ZM232 270H280L256 197Z" fill="#fff" fill-rule="evenodd"/>
+ <path d="M387 82 396 102 416 111 396 120 387 140 378 120 358 111 378 102Z" fill="#fff" opacity=".94"/>
+</svg>
+<text x="208" y="125" fill="#243746" font-family="Segoe UI,Arial,sans-serif" font-size="100" font-weight="650" letter-spacing="-3">AI anode</text></svg>

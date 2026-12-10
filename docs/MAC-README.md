@@ -1,87 +1,49 @@
-# HomeKanBan for Mac 0.18.99 — Apple Silicon
+# AI Anode for Mac 0.1.10-mac.1
 
-Mac development and future releases use [inspekhome/HomeKanBan-for-Mac](https://github.com/inspekhome/HomeKanBan-for-Mac). The [original Windows repository and releases](https://github.com/inspekhome/HomeKanban) remain available for the Windows version.
+## Requirements and opening
 
-## Locally built Mac application
+Use an Apple Silicon Mac (M1 or later) with macOS 13.5 or newer. Install Google Chrome or Microsoft Edge. AI Anode opens its workspace in a separate browser profile; it does not reuse your normal browser profile or HomeKanBan's profile.
 
-The Mac project now builds a self-contained `HomeKanBan for Mac.app` on the Mac itself.
-Run `python3 scripts/build-macos-local.py` from the project folder with Xcode or
-Command Line Tools installed. The output is
-`~/Applications/HomeKanBan for Mac.app`; double-click that application.
-No Terminal window or separately installed Node.js is required when using the app.
-The interface opens in installed Chrome/Edge, or the default browser as a fallback.
+Open **AI Anode for Mac.app**. The native app stays in the Dock while the workspace is running. Click its Dock icon or choose **Open Workspace** from its menu to reopen the workspace. Closing the browser window leaves the app running, as is common for Mac applications.
 
-The builder downloads and verifies the pinned official Node.js runtime, compiles
-the Swift launcher and creates an ad-hoc local signature. It also writes
-`HomeKanBan for Mac.app.zip`, a SHA-256 file and a build receipt under
-`dist/HomeKanBan-for-Mac-v0.18.99/` in the source project. This local signature
-is for development on this Mac. Distribution to other Macs requires Developer ID
-signing and Apple notarization to avoid the unverified-developer block; those are
-not performed by this local builder. A normal first-open Internet download
-confirmation may still appear for notarized apps. Do not turn off Gatekeeper or
-system security settings.
+Use **Exit AI Anode** in the workspace or **AI Anode for Mac → Quit AI Anode for Mac** to quit. The native Quit menu first asks every registered workspace window to finish its save checks. Unsaved Note drafts, active AI operations or an unresponsive workspace prevent quitting; return to the workspace, finish or cancel those operations, then try again. Accepted saves drain before the database closes. No forced process termination is used as a normal exit method.
 
-For a verified public download, use the separate `scripts/build-macos-release.py`
-workflow documented in [Publishing](PUBLISHING.md#mac-signed-and-notarized-download).
-It requires a Developer ID Application certificate with its private key and a
-notarytool Keychain profile. It re-signs the embedded runtime, checks the native
-launcher, waits for Apple's acceptance, staples the ticket and assesses an
-extracted copy of the final ZIP. It never silently falls back to a local signature.
-The existing `v0.18.99-mac.1` preview remains unnotarized; adding the release script
-does not change a previously downloaded app.
+The bundled Node runtime needs no separate installation. This is a local ad-hoc build; it is not an Apple-notarized public download. Do not disable Gatekeeper. The unchanged older HomeKanBan candidate remains separate from this upgrade.
 
-An existing output folder is never overwritten. After changing the source, use
-`python3 scripts/build-macos-local.py --output "dist/HomeKanBan-for-Mac-next" --app-output "$HOME/Applications/HomeKanBan for Mac-next.app"`
-to build a separate copy. Changing source files does not change an already built app.
-Keep the executable application outside iCloud or other synced folders: Finder
-metadata can otherwise be reattached during signing. Source and ZIP archives
-can remain in the project folder.
+## AI and voice configuration
 
-Reports still use `~/HomeKanban/homekanban.sqlite`, or the previously configured
-workspace. The native app and Windows-compatible source share the same data
-schema and backup format. The app does not bundle customer data or API keys.
-Windows-protected keys must be entered again on Mac; they cannot be decrypted
-by macOS Keychain.
+Open **AI & Settings** and enter the HTTPS Chat Completions endpoint, your chosen vision-capable model, and its API key. Keep using the service/model you intend to use; the app does not force a model name. The independent app does not import HomeKanBan's keys or hosting configuration. Windows DPAPI-encrypted keys cannot be reused on this Mac; re-enter the key if needed.
 
-Startup errors appear in a dialog; the detailed log is
-`~/Library/Logs/HomeKanban/launcher.log`. Use **Exit HomeKanban** inside the app to
-finish saving and stop the local service. Opening the app again reopens the
-existing instance. A port occupied by an unrelated application is reported
-without creating an empty workspace.
+Secrets are protected with a separate macOS Keychain entry and authenticated encryption. Keys are not written into source files, frontend responses, logs or report backups. If Keychain access is denied or the key is missing, the app asks for correction instead of silently saving plaintext.
 
-For an isolated native acceptance run, use
-`.build-deps/node/bin/node scripts/smoke-macos-native.js "$HOME/Applications/HomeKanBan for Mac.app"`.
-It verifies startup, saving, reopening, backup and exit with synthetic data under
-`work/`, and does not use the inspector's real workspace or credentials.
+AI calls send the selected note's text and photographs to the configured provider and may incur that provider's charges. No such real-provider call is part of the automated acceptance tests.
 
-## Original portable preview
+## Single-note annotation
 
-This separate preview is for M1 and later Apple Silicon Macs running macOS 13.5 or newer. It includes the Mac ARM64 Node.js runtime; you do not need to install Node.js, npm or Windows. This package is not for Intel Macs, iPhone or iPad.
+1. Add the full inspection narrative and all relevant photographs to New Note or Edit Note.
+2. Click **AI Annotate**. The complete note and all photos are submitted in one request; order is not used to match findings.
+3. Review the arrows and explanations. Clear or unclear views may correctly contain no arrows.
+4. Expand the photo editor in place to select and move an arrow or adjust its ends. Rotate and Undo use the same per-photo history.
+5. Use **Add note / Update note** to save the draft.
 
-## Start
+Changing text, photos, order or edit session while AI runs invalidates its stale result. Invalid, incomplete or cancelled responses do not apply a partial note. The completion marker is retained even when every photo is unlocated. To request another pass, explicitly use **Clear AI arrows** first.
 
-1. Extract the complete ZIP into a folder you control, such as Documents. Keep all its files and folders together.
-2. Double-click Start-HomeKanban.command. A Terminal window opens and HomeKanban opens in your browser. Keep that Terminal window open while working.
-3. Finish saving your note, then use HomeKanban's Exit button when finished.
+Limits: 30 photos per note, 32 MiB total encoded image content, 34 MiB request body, and approximately 180 seconds per provider call. Limits are checked before submission; the app does not silently split requests or automatically retry a charged AI call.
 
-Google Chrome or Microsoft Edge installed in Applications provides the app-style window and automatic PDF export. If neither is installed, HomeKanban opens the default browser; use PDF Preview and the browser's Print / Save as PDF option. The browser is not bundled. Voice input depends on the browser's microphone permission and supported audio format.
+## Whole-report annotation
 
-The preview is not Developer ID signed or notarized. If macOS blocks first launch, verify that this is the expected download and follow Apple's single-app approval instructions: https://support.apple.com/en-us/102445 . Do not disable system-wide security. A managed Mac may require its administrator's approval.
+Choose **AI annotate report** on the report toolbar. Notes run sequentially, each as its own complete request. Completed notes are skipped. The running control cancels the batch; completed notes can be saved, while the incomplete current note is unchanged. If saving fails, **Retry save** saves the prepared results without calling AI again.
 
-## Your data and keys
+In the Note editor, the square control cancels an active run and clears AI arrows after a completed run. Clearing removes only the recognized AI batch and its associated history, preserving manual annotations. Older flattened pictures whose marks cannot be safely separated remain protected.
 
-New Mac data is saved under your home folder in HomeKanban (~/HomeKanban/homekanban.sqlite). Backups and exports are beside that database. Existing configured workspace locations remain honored. Keep a backup before migrating an existing workspace.
+## Storage, transfer and rollback
 
-The public package starts with one approved System Template, 11 Fast notes, a blank inspector profile and no customer reports, photos, API keys or hosting passwords. It does not contain or change the owner's installed Windows workspace.
+- Application: **AI Anode for Mac.app**, separate from **HomeKanBan for Mac.app**.
+- Default data: `~/AIanode/ai-anode.sqlite`.
+- Browser profile: `browser-profile` inside the selected AI Anode data folder.
+- Logs: `~/Library/Logs/AIAnode/launcher.log`.
+- Optional configuration: `AI_ANODE_DATA`, `AI_ANODE_PORT`, `AI_ANODE_BROWSER`, `AI_ANODE_LOG_DIRECTORY`.
 
-AI Revise, Voice and Web Hosting require your own provider credentials. This Mac adaptation uses your login Keychain to protect an encryption key; individual credentials remain encrypted in the local database. Approve only the expected HomeKanban Keychain request. Cancelling access prevents the operation; credentials are not saved as plain text. Credentials protected by Windows cannot be decrypted on Mac; re-enter them on the Mac instead of copying a Windows credentials database.
+Use the app's backup/export and restore controls for report transfer. Restore replaces the destination AI Anode workspace, so keep a backup first. Select a backup explicitly; the app never takes over the original HomeKanBan database. The backup's existing `soloinspect-backup` format identifier remains compatible. Original photos, current rendered images, editable marks, rotation, AI metadata and up to 50 photo undo steps are included.
 
-Use HomeKanban's backup/export and restore features for moving supported report data between computers. Restore can replace the destination workspace, so keep its backup first.
-
-## Preview verification limits
-
-The Mac runtime is the unmodified official Node.js 24.19.0 ARM64 binary and is checked against the official SHA-256. The ZIP explicitly preserves executable Unix permissions. Shared application tests, platform-adapter tests and package structure can be checked on the Windows build host.
-
-This preview has not yet passed Apple Silicon hardware acceptance. Finder/Terminal first launch, actual Keychain access and cancellation, microphone permission, browser PDF export, Gatekeeper and update/data preservation must be checked on a Mac before treating it as a production release.
-
-The public source also includes scripts/macos/Launcher.swift and build-native-app.sh for producing a native HomeKanBan for Mac.app on a Mac with Xcode command-line tools. That is a separate build step; this portable preview does not disguise a shell script as a native app.
+To return to the earlier software, quit AI Anode and open the unchanged **HomeKanBan for Mac.app**. Its original reports and settings remain in their original location. A source backup made before this port is stored in the parent project's `work/backups` folder.

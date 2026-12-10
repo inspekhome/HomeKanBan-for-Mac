@@ -6,7 +6,7 @@ const {reportHTML}=require('../app/report');
 function client(){
  const state=seed(),events=new Map(),nodes=new Map(),confirmations=[],shownDialogs=[];let approved=true;state.profile.name='Synthetic inspector';
  const node=key=>{if(!nodes.has(key))nodes.set(key,{content:'test-token',textContent:'',innerHTML:'',style:{},dataset:{},classList:{toggle(){}},addEventListener(){},focus(){},showModal(){shownDialogs.push(key);},close(){}});return nodes.get(key);};
- const context=vm.createContext({Wording:require('../app/public/wording'),crypto:globalThis.crypto,structuredClone,initialState:state,initialRatings:ratings,initialCategories:categories,setTimeout:()=>1,clearTimeout(){},document:{querySelector:node,getElementById:node,addEventListener:(name,fn)=>events.set(name,fn)},window:{addEventListener(){}},confirmNote:async(message)=>{confirmations.push(message);return approved;}});
+ const context=vm.createContext({PhotoEditor:require('../app/public/photo-editor'),Wording:require('../app/public/wording'),crypto:globalThis.crypto,structuredClone,initialState:state,initialRatings:ratings,initialCategories:categories,setTimeout:()=>1,clearTimeout(){},document:{querySelector:node,getElementById:node,addEventListener:(name,fn)=>events.set(name,fn)},window:{addEventListener(){}},confirmNote:async(message)=>{confirmations.push(message);return approved;}});
  const source=fs.readFileSync(require.resolve('../app/public/app.js'),'utf8');
  vm.runInContext(source.slice(0,source.lastIndexOf('\nboot().catch'))+`
  state=initialState;ratings=initialRatings;categories=initialCategories;
@@ -64,7 +64,7 @@ test('compact directory keeps status indicators and accessible completion inform
 });
 test('choice metadata persists through HTTP save, backup, restore and a process restart',async()=>{
  const c=client(),i=c.state.templates[0].sections[0].items[0];i.options=['Operated','Equipment age'];i.choiceTypes={Operated:'normal','Equipment age':'note'};const next=c.h.blank();c.state.reports.push(next);const reportItem=next.sections[0].items[0];reportItem.selected=['Equipment age'];const before=structuredClone(c.state);const base=path.resolve('work/tests');fs.mkdirSync(base,{recursive:true});const dataDir=fs.mkdtempSync(path.join(base,'choice-colors-'));let app=createApp({dataDir,port:0});
- try{const url=await app.start(),home=await(await fetch(url)).text(),headers={'X-Solo-Token':home.match(/name="solo-token" content="([a-f0-9]+)"/)[1],'Content-Type':'application/json'};
+ try{const url=await app.start(),home=await(await fetch(url)).text(),headers={'X-AI-Anode-Token':home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1],'Content-Type':'application/json'};
   let res=await fetch(url+'/api/state',{method:'PUT',headers,body:JSON.stringify({state:c.state,revision:0})});assert.equal(res.status,200);
   const backup=await(await fetch(url+'/api/backup',{headers})).json();assert.deepEqual(backup.state.templates[0].sections[0].items[0].choiceTypes,i.choiceTypes);assert.deepEqual(backup.state.reports,before.reports);
   res=await fetch(url+'/api/restore',{method:'POST',headers,body:JSON.stringify({backup,revision:1})});assert.equal(res.status,200);

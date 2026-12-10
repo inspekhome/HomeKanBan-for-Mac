@@ -36,7 +36,7 @@ test('Fast notes append plain text while preserving existing report formatting a
 test('no imported pack ships or loads; personal notes persist through backup and restart',async()=>{
  assert.ok(!fs.existsSync(path.resolve('app/data/narratives.json')));
  const dataDir=fs.mkdtempSync(path.resolve('work/fast-notes-test-'));let app=createApp({dataDir,port:0});
- try{const before=app.read(),url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="solo-token" content="([a-f0-9]+)"/)[1],headers={'X-Solo-Token':token,'Content-Type':'application/json'};
+ try{const before=app.read(),url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1],headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'};
  assert.equal((await fetch(url+'/api/narratives',{headers})).status,404);assert.deepEqual(app.read(),before);
  const bank=await(await fetch(url+'/bank.js')).text();assert.ok(!bank.includes('/api/narratives'));
  before.state.noteLibrary=[{id:'personal',title:'Old personal note',text:'TEST wording',category:categories[3],system:'Roof',topic:'Old metadata',background:'pink'}];
@@ -69,7 +69,7 @@ test('saving checks capacity again if the list fills while an add dialog is open
 test('HTTP save and backup restore enforce both boundaries atomically',async()=>{
  const dataDir=fs.mkdtempSync(path.resolve('work/fast-note-limits-test-')),app=createApp({dataDir,port:0});
  try{
-  const url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="solo-token" content="([a-f0-9]+)"/)[1],headers={'X-Solo-Token':token,'Content-Type':'application/json'};
+  const url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1],headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'};
   const initial=app.read();initial.state.noteLibrary=Array.from({length:50},(_,i)=>personal(i));initial.state.noteLibrary[0].text=words(350);initial.state.noteLibrary[0].textRuns=[{text:words(350),bold:true}];
   assert.equal((await fetch(url+'/api/state',{method:'PUT',headers,body:JSON.stringify(initial)})).status,200);const before=app.read();
   for(const mutation of [s=>s.noteLibrary.push(personal(50)),s=>{s.noteLibrary[0].text=words(351);delete s.noteLibrary[0].textRuns;}]){

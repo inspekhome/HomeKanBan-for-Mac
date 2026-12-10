@@ -1,58 +1,79 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {DatabaseSync}=require('node:sqlite'),{spawn}=require('node:child_process');
-const {defaultDataDirectory,databasePath}=require('../app/storage'),{createApp}=require('../app/server'),{seed}=require('../app/seed');
-function temp(){return fs.mkdtempSync(path.resolve('work/homekanban-test-'));}
-function oldWorkspace(base){
- const dir=path.join(base,'SoloInspect');fs.mkdirSync(path.join(dir,'backups'),{recursive:true});fs.mkdirSync(path.join(dir,'exports'));
- const state=seed();state.profile.name='Migration test inspector';
- const db=new DatabaseSync(path.join(dir,'soloinspect.sqlite'));
- db.exec('PRAGMA journal_mode=WAL;CREATE TABLE documents(id INTEGER PRIMARY KEY,revision INTEGER NOT NULL,json TEXT NOT NULL);CREATE TABLE settings(id INTEGER PRIMARY KEY,json TEXT NOT NULL)');
- db.prepare('INSERT INTO documents VALUES(1,42,?)').run(JSON.stringify(state));
- db.prepare('INSERT INTO settings VALUES(1,?)').run(JSON.stringify({endpoint:'https://example.invalid',model:'test',encryptedKey:'TEST ENCRYPTED VALUE'}));db.close();
- fs.writeFileSync(path.join(dir,'backups/previous.json'),'original recovery file');fs.writeFileSync(path.join(dir,'exports/example.html'),'previous report');return {dir,state};
-}
-test('legacy directory and SQLite rename preserve reports, preferences, backups and exports',async()=>{
- const base=temp(),{dir,state}=oldWorkspace(base),target=defaultDataDirectory({LOCALAPPDATA:base,USERPROFILE:path.join(base,'test-user')});
- assert.equal(target,path.join(base,'HomeKanban'));assert.equal(fs.existsSync(dir),false);
- const app=createApp({dataDir:target,port:0});
- try{
-  assert.deepEqual(app.read(),{revision:42,state});assert.equal(JSON.parse(app.db.prepare('SELECT json FROM settings WHERE id=1').get().json).encryptedKey,'TEST ENCRYPTED VALUE');
-  assert.equal(fs.readFileSync(path.join(target,'backups/previous.json'),'utf8'),'original recovery file');assert.equal(fs.readFileSync(path.join(target,'exports/example.html'),'utf8'),'previous report');
-  assert.equal(fs.existsSync(path.join(target,'soloinspect.sqlite')),false);assert.equal(fs.existsSync(path.join(target,'homekanban.sqlite')),true);
- }finally{await app.close();}
- assert.equal(defaultDataDirectory({LOCALAPPDATA:base,USERPROFILE:path.join(base,'test-user')}),target);assert.equal(databasePath(target),path.join(target,'homekanban.sqlite'));
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {spawn}=require('node:child_process');
+const {defaultDataDirectory,databasePath,assertAIAnodeDataDirectory,DATABASE_NAME}=require('../app/storage'),{createApp}=require('../app/server');
+fs.mkdirSync(path.resolve('work'),{recursive:true});
+function temp(){return fs.mkdtempSync(path.resolve('work/lab-identity-'));}
+function fixture(){const base=temp(),profile=path.join(base,'user');fs.mkdirSync(profile);return {base,profile,env:{LOCALAPPDATA:base,USERPROFILE:profile}};}
+function launch(env){return new Promise((resolve,reject)=>{const child=spawn(process.execPath,[path.resolve('app/server.js'),'--no-open'],{env:{...process.env,...env},windowsHide:true,stdio:['ignore','pipe','pipe']});let output='';child.stdout.on('data',c=>output+=c);child.stderr.on('data',c=>output+=c);child.once('error',reject);child.once('exit',code=>resolve({code,output}));});}
+test('AI anode ignores original environment variables and pins without moving original folders',()=>{
+ const f=fixture(),stable=path.join(f.base,'HomeKanban'),legacy=path.join(f.base,'SoloInspect'),pinned=path.join(f.base,'recovered-stable');
+ for(const dir of [stable,legacy,pinned]){fs.mkdirSync(dir);fs.writeFileSync(path.join(dir,dir===legacy?'soloinspect.sqlite':'homekanban.sqlite'),'original sentinel');}
+ fs.writeFileSync(path.join(f.profile,'.homekanban-workspace.json'),JSON.stringify({format:'homekanban-workspace-location',dataDirectory:pinned}));
+ const selected=defaultDataDirectory({...f.env,HOMEKANBAN_DATA:stable,SOLOINSPECT_DATA:legacy});
+ assert.equal(selected,path.join(f.base,'AIanode'));assert.equal(fs.existsSync(selected),false);
+ for(const dir of [stable,legacy,pinned])assert.equal(fs.readFileSync(path.join(dir,dir===legacy?'soloinspect.sqlite':'homekanban.sqlite'),'utf8'),'original sentinel');
 });
-test('an existing HomeKanban workspace is never overwritten by legacy storage',()=>{
- const base=temp(),{dir}=oldWorkspace(base),target=path.join(base,'HomeKanban');fs.mkdirSync(target);fs.writeFileSync(path.join(target,'homekanban.sqlite'),'existing database');
- assert.equal(defaultDataDirectory({LOCALAPPDATA:base,USERPROFILE:path.join(base,'test-user')}),target);assert.equal(databasePath(target),path.join(target,'homekanban.sqlite'));assert.equal(fs.readFileSync(path.join(target,'homekanban.sqlite'),'utf8'),'existing database');assert.ok(fs.existsSync(path.join(dir,'soloinspect.sqlite')));
+test('AI anode rejects known original directories, nested paths, pins and inherited custom data locations',()=>{
+ const f=fixture(),custom=path.join(f.base,'custom-stable'),pinned=path.join(f.base,'pinned-stable');
+ fs.writeFileSync(path.join(f.profile,'.homekanban-workspace.json'),JSON.stringify({format:'homekanban-workspace-location',dataDirectory:pinned}));
+ const env={...f.env,HOMEKANBAN_DATA:custom};
+ for(const directory of [path.join(f.base,'HomeKanban'),path.join(f.base,'SoloInspect'),path.join(f.base,'HomeKanban','lab'),custom,path.join(custom,'lab'),pinned])assert.throws(()=>defaultDataDirectory({...env,AI_ANODE_DATA:directory}),/cannot use the original/);
+ assert.equal(fs.existsSync(custom),false);assert.equal(fs.existsSync(pinned),false);
 });
-test('an empty new folder cannot hide the old workspace',()=>{
- const base=temp(),{dir}=oldWorkspace(base);fs.mkdirSync(path.join(base,'HomeKanban'));assert.throws(()=>defaultDataDirectory({LOCALAPPDATA:base,USERPROFILE:path.join(base,'test-user')}),/empty HomeKanban folder/);assert.ok(fs.existsSync(path.join(dir,'soloinspect.sqlite')));
+test('direct data directories containing original database files fail before any changes',()=>{
+ for(const name of ['homekanban.sqlite','soloinspect.sqlite']){const directory=temp(),file=path.join(directory,name);fs.writeFileSync(file,'original sentinel');assert.throws(()=>databasePath(directory),/contains an original/);assert.deepEqual(fs.readdirSync(directory),[name]);assert.equal(fs.readFileSync(file,'utf8'),'original sentinel');}
 });
-test('custom data directories support new and legacy environment variables without moving them',()=>{
- const base=temp(),{dir}=oldWorkspace(base),custom=path.join(base,'custom');assert.equal(defaultDataDirectory({LOCALAPPDATA:base,HOMEKANBAN_DATA:custom,SOLOINSPECT_DATA:dir}),custom);assert.equal(defaultDataDirectory({SOLOINSPECT_DATA:dir}),dir);assert.ok(fs.existsSync(dir));
+test('symbolic links cannot route AI anode into a protected original workspace',t=>{
+ const f=fixture(),stable=path.join(f.base,'HomeKanban'),alias=path.join(f.base,'alias');fs.mkdirSync(stable);
+ try{fs.symlinkSync(stable,alias,process.platform==='win32'?'junction':'dir');}catch(error){if(['EPERM','EACCES','ENOSYS'].includes(error.code)){t.skip('OS does not allow symbolic-link creation');return;}throw error;}
+ assert.throws(()=>assertAIAnodeDataDirectory(alias,f.env),/cannot use the original/);assert.deepEqual(fs.readdirSync(stable),[]);
 });
-test('busy legacy WAL is left intact instead of being renamed',()=>{
- const dir=temp(),file=path.join(dir,'soloinspect.sqlite'),writer=new DatabaseSync(file);writer.exec('PRAGMA journal_mode=WAL;CREATE TABLE data(value TEXT);INSERT INTO data VALUES (\'first\')');
- const reader=new DatabaseSync(file);reader.exec('BEGIN;SELECT * FROM data');writer.exec("INSERT INTO data VALUES ('second')");
- try{assert.throws(()=>databasePath(dir),/Close the previous/);assert.ok(fs.existsSync(file));assert.ok(!fs.existsSync(path.join(dir,'homekanban.sqlite')));}finally{reader.close();writer.close();}
+test('AI anode stores data only in its independent database and can reopen saved data',async()=>{
+ const directory=temp();let app=createApp({dataDir:directory,port:0});
+ try{assert.ok(fs.existsSync(path.join(directory,DATABASE_NAME)));assert.equal(fs.existsSync(path.join(directory,'homekanban.sqlite')),false);assert.equal(app.read().state.reports.length,0);}finally{await app.close();}
+ app=createApp({dataDir:directory,port:0});try{assert.equal(app.read().revision,0);}finally{await app.close();}
 });
-test('HomeKanban title and download filename retain old backup and session compatibility',async()=>{
- const app=createApp({dataDir:temp(),port:0,sessionToken:'b'.repeat(64)});
- try{
-  const url=await app.start(),home=await(await fetch(url)).text();assert.match(home,/<title>HomeKanban/);assert.ok(!home.includes('SoloInspect'));
-  const headers={'X-Solo-Token':'b'.repeat(64),'Content-Type':'application/json'},response=await fetch(url+'/api/backup',{headers}),backup=await response.json();
-  assert.match(response.headers.get('content-disposition'),/HomeKanban-backup.json/);assert.equal(backup.format,'soloinspect-backup');
-  const restored=await fetch(url+'/api/restore',{method:'POST',headers,body:JSON.stringify({backup,revision:0})});assert.equal(restored.status,200);
+test('AI anode identity, cookie and header cannot be confused with original sessions',async()=>{
+ const token='b'.repeat(64),app=createApp({dataDir:temp(),port:0,sessionToken:token});
+ try{const url=await app.start(),response=await fetch(url),home=await response.text();assert.match(home,/<title>AI Anode for Mac/);assert.match(home,/name="ai-anode-token"/);assert.match(response.headers.get('set-cookie'),/^ai_anode_session=/);assert.deepEqual(await(await fetch(url+'/app-identity')).json(),{appId:'ai-anode',processId:process.pid});
+  assert.equal((await fetch(url+'/api/state',{headers:{'X-Solo-Token':token,Cookie:'solo_session='+token}})).status,401);
+  assert.equal((await fetch(url+'/api/state',{headers:{Cookie:'ai_anode_session='+token}})).status,200);
+  const headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'},backupResponse=await fetch(url+'/api/backup',{headers}),backup=await backupResponse.json();assert.match(backupResponse.headers.get('content-disposition'),/AIanode-backup.json/);assert.equal(backup.format,'soloinspect-backup');
+  assert.equal((await fetch(url+'/api/restore',{method:'POST',headers,body:JSON.stringify({backup,revision:0})})).status,200);
  }finally{await app.close();}
 });
-test('a repeated CLI launch leaves legacy storage untouched while a server is running',async()=>{
- const base=temp(),{dir}=oldWorkspace(base),app=createApp({dataDir:temp(),port:0});
- try{
-  await app.start();const port=app.server.address().port;
-  const child=spawn(process.execPath,[path.resolve('app/server.js'),'--no-open'],{env:{...process.env,LOCALAPPDATA:base,HOMEKANBAN_DATA:'',SOLOINSPECT_DATA:'',HOMEKANBAN_PORT:String(port)},windowsHide:true,stdio:['ignore','pipe','pipe']});
-  let output='';child.stdout.on('data',chunk=>output+=chunk);child.stderr.on('data',chunk=>output+=chunk);const code=await new Promise((resolve,reject)=>{child.once('exit',resolve);child.once('error',reject);});
-  assert.equal(code,0,output);assert.match(output,/already running/);assert.ok(fs.existsSync(dir));assert.ok(!fs.existsSync(path.join(base,'HomeKanban')));
- }finally{await app.close();}
+test('a repeated CLI launch opens only a verified AI anode instance and does not create data',async()=>{
+ const f=fixture(),data=path.join(f.base,'must-not-be-created'),app=createApp({dataDir:temp(),port:0});
+ try{await app.start();const result=await launch({...f.env,AI_ANODE_DATA:data,AI_ANODE_PORT:String(app.server.address().port)});assert.equal(result.code,0,result.output);assert.match(result.output,/already running/);assert.equal(fs.existsSync(data),false);}finally{await app.close();}
+});
+test('a different local service on the AI anode port is rejected without creating a database',async()=>{
+ const f=fixture(),directory=path.join(f.base,'must-not-be-created'),server=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({appId:'homekanban'}));});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try{const result=await launch({...f.env,AI_ANODE_DATA:directory,AI_ANODE_PORT:String(server.address().port)});assert.notEqual(result.code,0,result.output);assert.equal(fs.existsSync(directory),false);}finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('Mac path comparison preserves distinct letter case instead of applying Windows normalization',()=>{
+ const f=fixture(),protectedPath=path.join(f.base,'DistinctWorkspace'),candidate=path.join(f.base,'distinctworkspace');
+ const env={...f.env,HOMEKANBAN_DATA:protectedPath};
+ if(process.platform==='win32')assert.throws(()=>assertAIAnodeDataDirectory(candidate,env),/cannot use the original/);
+ else assert.doesNotThrow(()=>assertAIAnodeDataDirectory(candidate,env));
+ assert.equal(fs.existsSync(protectedPath),false);assert.equal(fs.existsSync(candidate),false);
+});
+test('a symbolic-link parent cannot hide a new child inside an original workspace',()=>{
+ const f=fixture(),original=path.join(f.base,'HomeKanban'),alias=path.join(f.base,'alias-parent');fs.mkdirSync(original);
+ fs.symlinkSync(original,alias,process.platform==='win32'?'junction':'dir');
+ assert.throws(()=>assertAIAnodeDataDirectory(path.join(alias,'uncreated-child'),f.env),/cannot use the original/);
+ assert.deepEqual(fs.readdirSync(original),[]);
+});
+
+for(const kind of ['symlink','hardlink','dangling-symlink'])test(`a ${kind} cannot alias the independent database to an original file`,()=>{
+ const directory=temp(),originalDirectory=temp(),original=path.join(originalDirectory,'homekanban.sqlite'),alias=path.join(directory,DATABASE_NAME),sentinel='Synthetic original database bytes';
+ if(kind!=='dangling-symlink')fs.writeFileSync(original,sentinel);
+ if(kind==='hardlink')fs.linkSync(original,alias);else fs.symlinkSync(original,alias);
+ assert.throws(()=>databasePath(directory),/linked|symbolic|hard link/i);
+ assert.throws(()=>createApp({dataDir:directory,port:0}),/linked|symbolic|hard link/i);
+ if(kind==='dangling-symlink')assert.equal(fs.existsSync(original),false);else assert.equal(fs.readFileSync(original,'utf8'),sentinel);
+ assert.deepEqual(fs.readdirSync(directory),[DATABASE_NAME]);
 });

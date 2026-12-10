@@ -9,7 +9,7 @@ function fixture(){
  return {s,photo};
 }
 test('editable source and compact Undo survive save, backup, restore and restart, while old photos remain valid',async()=>{
- const dir=fs.mkdtempSync(path.resolve('work/photo-editor-persistence-')),token='fb'.repeat(32),headers={'X-Solo-Token':token,'Content-Type':'application/json'};
+ const dir=fs.mkdtempSync(path.resolve('work/photo-editor-persistence-')),token='fb'.repeat(32),headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'};
  let app=createApp({dataDir:dir,port:0,sessionToken:token});let url=await app.start();
  try{
   const {s,photo}=fixture();s.reports[0].findings[0].photos.push({src:source,caption:'Legacy image'});assert.doesNotThrow(()=>validateState(s));

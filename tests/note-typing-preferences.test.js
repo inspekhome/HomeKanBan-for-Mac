@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {JSDOM}=require('../scripts/editor/node_modules/jsdom');
-const KEY='soloinspect-note-typing-v1';
+const KEY='ai-anode-note-typing-v1';
 const copy=value=>JSON.parse(JSON.stringify(value));
 
 function client({stored=null,blocked=false}={}){

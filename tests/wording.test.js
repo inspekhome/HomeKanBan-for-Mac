@@ -22,7 +22,7 @@ test('formatted text appears in both summaries and System checks; report copies 
 test('formatted library and report notes survive save, backup, restore and restart',async()=>{
  const {state,note,f}=fixture(),dataDir=fs.mkdtempSync(path.resolve('work/wording-test-'));let app=createApp({dataDir,port:0});
  const colored=Object.entries(Wording.editorColors).map(([color,name])=>({text:name+' ',color}));Wording.assign(note,colored);Wording.assign(f,colored);
- try{const url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="solo-token" content="([a-f0-9]+)"/)[1],headers={'X-Solo-Token':token,'Content-Type':'application/json'};const request=(route,body,method='POST')=>fetch(url+route,{method,headers,body:JSON.stringify(body)});
+ try{const url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1],headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'};const request=(route,body,method='POST')=>fetch(url+route,{method,headers,body:JSON.stringify(body)});
  for(const asset of ['wording.js','wording-editor.js'])assert.equal((await fetch(url+'/'+asset)).status,200);
  const loaded=await(await fetch(url+'/api/state',{headers})).json();for(const color of Object.keys(Wording.editorColors))assert.ok(loaded.textColors.includes(color));
  assert.equal((await request('/api/state',{state,revision:0},'PUT')).status,200);const backup=await(await fetch(url+'/api/backup',{headers})).json();assert.deepEqual(backup.state,state);assert.equal((await request('/api/restore',{backup,revision:1})).status,200);await app.close();app=createApp({dataDir,port:0});await app.start();assert.deepEqual(app.read().state,state);
@@ -41,7 +41,7 @@ test('new colors cannot alter a draft while the old server still needs a restart
  const ctx=vm.createContext({Wording,supportedTextColors:['#243746','#b42318','#245c99','#226b43','#743a91','#9a4b08'],toast:message=>notices.push(message),document:{addEventListener:(name,fn)=>{if(name==='click')clicks.push(fn);},execCommand(){edits++;},getElementById(){throw Error('The draft must not be touched.');}},WeakMap});
  vm.runInContext(fs.readFileSync(require.resolve('../app/public/wording-editor.js'),'utf8'),ctx);
  for(const color of ['#000000','#ea8a00','#e0b700'])for(const click of clicks)click({target:{closest:selector=>selector==='[data-wording-color]'?{dataset:{wordingColor:color}}:null}});
- assert.equal(edits,0);assert.equal(notices.length,3);assert.ok(notices.every(message=>message.includes('exit and reopen HomeKanban')));
+ assert.equal(edits,0);assert.equal(notices.length,3);assert.ok(notices.every(message=>message.includes('exit and reopen AI Anode for Mac')));
 });
 test('DOM formatting is reduced to supported text, preserving paragraphs and blank lines',()=>{
  const ctx=vm.createContext({Wording,document:{addEventListener(){}},WeakMap});vm.runInContext(fs.readFileSync(require.resolve('../app/public/wording-editor.js'),'utf8')+';globalThis.read=readWording;',ctx);

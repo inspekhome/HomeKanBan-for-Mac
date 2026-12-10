@@ -73,7 +73,7 @@
  }
  async function copy(value){
    if(!value)throw Error('There is nothing to copy.');
-   if(!navigator.clipboard?.writeText)throw Error('Clipboard access is unavailable. Open HomeKanban in Chrome or Edge and try again.');
+   if(!navigator.clipboard?.writeText)throw Error('Clipboard access is unavailable. Open AI Anode for Mac in Chrome or Edge and try again.');
    await navigator.clipboard.writeText(value);
  }
  function bind(config){

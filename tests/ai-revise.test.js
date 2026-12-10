@@ -49,8 +49,8 @@ test('backend sends all text with polish instructions, rejects truncated respons
  const dataDir=fs.mkdtempSync(path.resolve('work/ai-polish-test-')),secretProtector=testSecretProtector(),app=createApp({dataDir,port:0,secretProtector});
  const encryptedKey=secretProtector('synthetic-test-key-not-a-secret');
  app.db.prepare('INSERT OR REPLACE INTO settings VALUES(1,?)').run(JSON.stringify({endpoint:'https://test-provider.invalid/v1/chat/completions',model:'synthetic-model',encryptedKey}));
- const url=await app.start(),home=await(await nativeFetch(url)).text(),token=home.match(/name="solo-token" content="([a-f0-9]+)"/)[1];
- const headers={'X-Solo-Token':token,'Content-Type':'application/json'},before=JSON.stringify(app.read());let captured,finishReason='stop',status=200;
+ const url=await app.start(),home=await(await nativeFetch(url)).text(),token=home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1];
+ const headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'},before=JSON.stringify(app.read());let captured,finishReason='stop',status=200;
  t.mock.method(globalThis,'fetch',async(endpoint,options)=>{assert.equal(endpoint,'https://test-provider.invalid/v1/chat/completions');captured=JSON.parse(options.body);assert.equal(options.redirect,'error');return new Response(JSON.stringify({choices:[{message:{content:'The sink is leaking.\n\nThe attic was not inspected because access was blocked.'},finish_reason:finishReason}]}),{status,headers:{'Content-Type':'application/json'}});});
  const request=text=>nativeFetch(url+'/api/ai',{method:'POST',headers,body:JSON.stringify({text,language:'English'})});
  try{

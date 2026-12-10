@@ -12,7 +12,7 @@ function keychainFixture({initial=null,deny=false,race=false}={}){
   if(args[0]==='find-generic-password')return master?{status:0,stdout:master+'\n'}:{status:44,stdout:'',stderr:'item not found'};
   assert.deepEqual(args,['-i','-q']);
   assert.equal(options.input.charCodeAt(options.input.length-1),10);assert.equal(options.input.split('\n').length,2);assert.ok(!options.input.includes('\\n'));
-  assert.match(options.input,/^add-generic-password -s com\.inspekhome\.HomeKanban\.local-secrets -a encryption-key-v1 -l HomeKanban-local-encryption-key -w [a-f0-9]{64}\n$/);
+  assert.match(options.input,/^add-generic-password -s com\.inspekhome\.AIAnode\.local-secrets -a encryption-key-v1 -l AIAnode-local-encryption-key -w [a-f0-9]{64}\n$/);
   assert.ok(!options.input.includes('-U'));assert.ok(!options.input.includes('-A'));assert.ok(options.input.length<4096);
   if(race){master=randomBytes(32).toString('hex');return {status:45};}
   master=options.input.match(/-w ([a-f0-9]{64})/)[1];return {status:0};
@@ -22,7 +22,7 @@ function keychainFixture({initial=null,deny=false,race=false}={}){
 test('Mac encrypted API key roundtrips across process instances without writing the API key to a command',()=>{
  const f=keychainFixture(),secret='artificial-only-key-with-"quotes"\\and\ncommands; $(echo nope)';
  const protect=createSecretProtector({platform:'darwin',run:f.run});const encrypted=protect(secret);
- assert.ok(encrypted.startsWith('homekanban-keychain-v1:'));assert.ok(!encrypted.includes(secret));
+ assert.ok(encrypted.startsWith('ai-anode-keychain-v1:'));assert.ok(!encrypted.includes(secret));
  assert.equal(createSecretProtector({platform:'darwin',run:f.run})(encrypted,true),secret);
  assert.equal(f.calls.filter(c=>c.args[0]==='-i').length,1);
  for(const call of f.calls){assert.ok(!JSON.stringify(call.args).includes(secret));assert.ok(!String(call.input).includes(secret));}
@@ -75,7 +75,7 @@ test('modified ciphertext and a different valid master are rejected by authentic
 test('foreign or malformed stored keys are rejected before consulting Keychain',()=>{
  const f=keychainFixture(),protect=createSecretProtector({platform:'darwin',run:f.run});
  assert.throws(()=>protect('old-windows-dpapi-value',true),/different system/);
- assert.throws(()=>protect('homekanban-keychain-v1:bad',true),/invalid/);assert.equal(f.calls.length,0);
+ assert.throws(()=>protect('ai-anode-keychain-v1:bad',true),/invalid/);assert.equal(f.calls.length,0);
 });
 test('Windows protector retains DPAPI, uses stdin and does not invoke Keychain',()=>{
  const calls=[],protect=createSecretProtector({platform:'win32',run:(command,args,options)=>{calls.push({command,args,options});return {status:0,stdout:args[3].includes('Unprotect')?'synthetic-windows-key':'opaque-dpapi-bytes'};}});
@@ -84,4 +84,11 @@ test('Windows protector retains DPAPI, uses stdin and does not invoke Keychain',
 });
 test('unsupported systems fail closed without storing the secret',()=>{
  const protect=createSecretProtector({platform:'linux',run:()=>assert.fail('No OS credential process should run')});assert.throws(()=>protect('synthetic-key'),/requires Windows or macOS/);
+});
+
+
+test('AI Anode never reuses HomeKanBan encrypted credentials or queries its Keychain service',()=>{
+ const f=keychainFixture(),protect=createSecretProtector({platform:'darwin',run:f.run});
+ assert.throws(()=>protect('homekanban-keychain-v1:synthetic-old-envelope',true),/different system/);
+ assert.equal(f.calls.length,0);
 });

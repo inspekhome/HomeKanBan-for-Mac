@@ -24,7 +24,7 @@ test('preview and web text summaries carry visible numbers matching photo summar
 test('editor text summaries explicitly number each category and renumber after edits',()=>{
  const fs=require('node:fs'),vm=require('node:vm'),Wording=require('../app/public/wording');
  const node=()=>({content:'test',style:{},addEventListener(){}});
- const ctx=vm.createContext({Wording,document:{querySelector:node,addEventListener(){}},window:{addEventListener(){}},structuredClone});
+ const ctx=vm.createContext({PhotoEditor:require('../app/public/photo-editor'),crypto:require('node:crypto'),Wording,document:{querySelector:node,addEventListener(){}},window:{addEventListener(){}},structuredClone});
  const source=fs.readFileSync(require.resolve('../app/public/app.js'),'utf8').replace(/boot\(\)\.catch\(err=>[\s\S]*$/,'');
  vm.runInContext(source+`;categories=['Defect/Action Needed','Marginal/Deferred Maintenance','Recommendation','Notes'];globalThis.renderSummary=renderTextSummary;`,ctx);
  const r={findings:[{id:'a',category:'Defect/Action Needed',text:'First.\nSecond paragraph.'},{id:'excluded',category:'Defect/Action Needed',text:'Hidden',includeInSummary:false},{id:'b',category:'Defect/Action Needed',text:'Second.'},{id:'m',category:'Marginal/Deferred Maintenance',text:'Maintenance.'},{id:'r',category:'Recommendation',text:'Recommendation.'},{id:'n',category:'Notes',text:'Note.'}]};

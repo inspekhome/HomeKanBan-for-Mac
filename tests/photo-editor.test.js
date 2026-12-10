@@ -15,15 +15,16 @@ test('multiple marks are independent, movable, and constrained to the photograph
 function client(photoAPI={}){
  const photo={src:'data:image/jpeg;base64,b3JpZ2luYWw=',caption:'Original caption'},other={src:'data:image/jpeg;base64,b3RoZXI=',caption:'Other photo'},r={id:'report',findings:[{id:'finding',text:'Keep the narrative',photos:[photo,other],location:'Keep location'}]},nodes=new Map(),events=new Map();
  const node=key=>{if(!nodes.has(key))nodes.set(key,{disabled:false,addEventListener:(event,fn)=>events.set(key+':'+event,fn),close(){},classList:{remove(){},add(){},contains(){return false;}},setAttribute(){},querySelector:node,querySelectorAll:()=>[]});return nodes.get(key);};
- const ctx=vm.createContext({$:node,PhotoEditor:{...P,turn:async(src,d,model)=>({src:'data:image/jpeg;base64,cm90YXRlZA==',model:{src:src,turns:(model?.turns||0)+d}}),...photoAPI},state:{reports:[r]},clone:structuredClone,e:String,window:{addEventListener(){}},document:{addEventListener:(event,fn)=>events.set('document:'+event,fn)},confirmNote:async()=>true,toast(){},changed(){},render(){},jumpTo(){},saveNow:async()=>{},commitWorkspaceEdit:async apply=>{const draft=structuredClone({reports:[r]});apply(draft);apply({reports:[r]});}});
+ const state={reports:[r]};let disk=structuredClone(state);
+ const ctx=vm.createContext({$:node,PhotoEditor:{...P,turn:async(src,d,model)=>({src:'data:image/jpeg;base64,cm90YXRlZA==',model:{src:src,turns:(model?.turns||0)+d}}),...photoAPI},state,clone:structuredClone,e:String,window:{addEventListener(){}},document:{addEventListener:(event,fn)=>events.set('document:'+event,fn)},confirmNote:async()=>true,toast(){},changed(){},render(){},jumpTo(){},saveNow:async()=>{},commitWorkspaceEdit:async apply=>{const before=structuredClone(state),next=structuredClone(state);apply(next);assert.deepEqual(state,before,'staging a photo save must not mutate the live report');disk=structuredClone(next);await Promise.resolve();apply(state);}});
  vm.runInContext(fs.readFileSync(require.resolve('../app/public/notes'),'utf8')+`;globalThis.h={start:()=>{const draft=clone(state.reports[0].findings[0]);noteEditor={reportId:'report',draft,original:JSON.stringify(draft),existing:true,photoDrafts:new Map(),busy:false};return noteEditor;},edit:editNotePhoto,reorder:reorderNotePhoto,savePhoto:saveNotePhoto,save:saveNote,close:closeNote,changed:noteChanged};`,ctx);
- return {h:ctx.h,r,photo,other,events,nodes};
+ return {h:ctx.h,r,photo,other,events,nodes,get disk(){return disk;}};
 }
 test('rotation stays in the local draft; cancelling a note never changes the saved report',async()=>{
  const c=client(),before=JSON.stringify(c.r);const session=c.h.start();await c.h.edit(0,'right');assert.equal(session.draft.photos[0].src,c.photo.src);assert.equal(c.h.changed(),true);assert.equal(session.photoDrafts.size,1);await c.h.close(true);assert.equal(JSON.stringify(c.r),before);
 });
 test('pending rotations follow their photo through reordering and save with captions intact',async()=>{
- const c=client(),session=c.h.start();await c.h.edit(0,'left');c.h.reorder(0,1);await c.h.save();const saved=c.r.findings[0];assert.deepEqual(saved.photos[0],c.other);assert.equal(saved.photos[1].caption,'Original caption');assert.equal(saved.photos[1].src,'data:image/jpeg;base64,cm90YXRlZA==');assert.equal(saved.text,'Keep the narrative');assert.equal(saved.location,'Keep location');
+ const c=client(),session=c.h.start();await c.h.edit(0,'left');c.h.reorder(0,1);await c.h.save();const saved=c.r.findings[0];assert.deepEqual(saved.photos[0],c.other);assert.equal(saved.photos[1].caption,'Original caption');assert.equal(saved.photos[1].src,'data:image/jpeg;base64,cm90YXRlZA==');assert.equal(saved.text,'Keep the narrative');assert.equal(saved.location,'Keep location');assert.deepEqual(c.disk.reports[0].findings[0],saved,'accepted transaction stores reordered photo edits and captions together');
 });
 
 test('internal drags with a file payload only reorder and never import duplicate images',async()=>{
@@ -40,4 +41,8 @@ test('Save photo commits a rotation to the draft without changing the saved repo
 });
 test('late photo operations cannot change a cancelled note',async()=>{
  let finish;const c=client({turn:()=>new Promise(r=>finish=r)}),before=JSON.stringify(c.r);c.h.start();const work=c.h.edit(0,'right');await c.h.close(true);finish({src:'data:image/jpeg;base64,bGF0ZQ==',model:{}});await work;assert.equal(JSON.stringify(c.r),before);
+});
+
+test('Undo opens a photo in selection mode and invokes Undo immediately and on subsequent clicks',async()=>{
+ const mounted=[],commands=[];const c=client({mount:async(host,options)=>{mounted.push(options);return {command:name=>commands.push(name),flush(){},dispose(){}};}});c.h.start();await c.h.edit(0,'undo');assert.equal(mounted.length,1);assert.equal(mounted[0].tool,'select');assert.deepEqual(commands,['undo']);await c.h.edit(0,'undo');assert.equal(mounted.length,1);assert.deepEqual(commands,['undo','undo']);
 });

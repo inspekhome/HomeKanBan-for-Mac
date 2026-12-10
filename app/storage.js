@@ -1,51 +1,76 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {DatabaseSync}=require('node:sqlite');
-
-// Run only before opening a workspace. The desktop entry point first checks for
-// an existing server so renaming never moves a database used by that server.
+const DATABASE_NAME='ai-anode.sqlite';
+const PIN_NAME='.ai-anode-workspace.json';
+const PIN_FORMAT='ai-anode-workspace-location';
+function assertUnlinkedDatabase(file,entry=fs.lstatSync(file)){
+ if(entry.isSymbolicLink()||entry.nlink>1)throw new Error('AI Anode cannot open a linked database file. Choose a separate workspace and restore a backup explicitly.');
+}
+function assertReadableDatabase(file){
+ assertUnlinkedDatabase(file);
+ let db;
+ try{
+  if(!fs.statSync(file).isFile()||fs.statSync(file).size===0)throw Error('Empty database');
+  db=new DatabaseSync(file,{readOnly:true});
+  const row=db.prepare('SELECT revision,json FROM documents WHERE id=1').get(),state=row&&JSON.parse(row.json);
+  if(!row||!Number.isSafeInteger(row.revision)||row.revision<0||![1,2].includes(state?.schema)||!state.profile||!Array.isArray(state.templates)||!state.templates.length||!Array.isArray(state.reports))throw Error('Invalid workspace');
+ }catch{throw new Error('Your saved AI anode workspace could not be read: '+file+'. No empty workspace was created. Keep this folder and its backups for recovery.');}
+ finally{db?.close();}
+}
+// Resolve existing junctions/symlinks before comparing protected directories.
+function canonicalDirectory(directory){
+ let current=path.resolve(directory),suffix=[];
+ while(!fs.existsSync(current)){const parent=path.dirname(current);if(parent===current)break;suffix.unshift(path.basename(current));current=parent;}
+ const resolved=fs.existsSync(current)?fs.realpathSync.native(current):current;
+ const canonical=path.join(resolved,...suffix);
+ // macOS can have a case-sensitive filesystem. Existing aliases are resolved
+ // by realpath above; only Windows comparisons unconditionally fold case.
+ return process.platform==='win32'?canonical.toLowerCase():canonical;
+}
+function within(candidate,parent){return candidate===parent||candidate.startsWith(parent+path.sep);}
+function assertAIAnodeDataDirectory(dataDir,env=process.env){
+ if(typeof dataDir!=='string'||!dataDir.trim())throw new Error('Choose a data directory for AI anode.');
+ const directory=path.resolve(dataDir),canonical=canonicalDirectory(directory),base=path.resolve(env.LOCALAPPDATA||os.homedir());
+ const protectedDirectories=[path.join(base,'HomeKanban'),path.join(base,'SoloInspect'),env.HOMEKANBAN_DATA,env.SOLOINSPECT_DATA];
+ // Read the old pin solely to protect its target; never open or migrate its database.
+ const stablePin=path.join(env.USERPROFILE||os.homedir(),'.homekanban-workspace.json');
+ try{const old=JSON.parse(fs.readFileSync(stablePin,'utf8'));if(typeof old.dataDirectory==='string'&&path.isAbsolute(old.dataDirectory))protectedDirectories.push(old.dataDirectory);}catch{}
+ if(protectedDirectories.filter(v=>typeof v==='string'&&v.trim()).some(v=>within(canonical,canonicalDirectory(v))))throw new Error('AI anode cannot use the original HomeKanban workspace. Choose a separate data directory.');
+ if(['homekanban.sqlite','soloinspect.sqlite'].some(name=>fs.existsSync(path.join(directory,name))))throw new Error('This folder contains an original HomeKanban database. Choose a separate AI anode data directory.');
+ return directory;
+}
 function defaultDataDirectory(env=process.env){
- const configured=env.HOMEKANBAN_DATA||env.SOLOINSPECT_DATA;
- if(configured)return path.resolve(configured);
- // Keep an explicitly recovered workspace outside AppData redirection. This
- // per-user file is shared by ordinary desktop and packaged development launches.
- // Never silently fall back to an empty workspace if its saved location is lost.
- const locationFile=path.join(env.USERPROFILE||os.homedir(),'.homekanban-workspace.json');
+ const configured=env.AI_ANODE_DATA;
+ if(configured)return assertAIAnodeDataDirectory(configured,env);
+ const locationFile=path.join(env.USERPROFILE||os.homedir(),PIN_NAME);
  if(fs.existsSync(locationFile)){
   let location;
-  try{location=JSON.parse(fs.readFileSync(locationFile,'utf8'));}catch{throw new Error('The saved HomeKanban workspace location is invalid. Keep your data files and repair '+locationFile);}
-  if(location?.format!=='homekanban-workspace-location'||typeof location.dataDirectory!=='string'||!path.isAbsolute(location.dataDirectory))throw new Error('The saved HomeKanban workspace location must contain an absolute data directory: '+locationFile);
-  const directory=path.resolve(location.dataDirectory),file=path.join(directory,'homekanban.sqlite');
-  if(!fs.existsSync(file))throw new Error('Your saved HomeKanban workspace is missing: '+file+'. No empty workspace was created.');
-  let db;
-  try{db=new DatabaseSync(file,{readOnly:true});const row=db.prepare('SELECT revision,json FROM documents WHERE id=1').get();if(!row||!Number.isInteger(row.revision)||!JSON.parse(row.json)?.profile)throw new Error('Invalid workspace');}
-  catch{throw new Error('Your saved HomeKanban workspace could not be read: '+file+'. No empty workspace was created.');}
-  finally{db?.close();}
+  try{location=JSON.parse(fs.readFileSync(locationFile,'utf8'));}catch{throw new Error('The saved AI anode workspace location is invalid. Repair '+locationFile);}
+  if(location?.format!==PIN_FORMAT||typeof location.dataDirectory!=='string'||!path.isAbsolute(location.dataDirectory))throw new Error('The saved AI anode workspace location must contain an absolute data directory: '+locationFile);
+  const directory=assertAIAnodeDataDirectory(location.dataDirectory,env),file=path.join(directory,DATABASE_NAME);
+  if(!fs.existsSync(file))throw new Error('Your saved AI anode workspace is missing: '+file+'. No empty workspace was created.');
+  assertReadableDatabase(file);
   return directory;
  }
- const base=path.resolve(env.LOCALAPPDATA||os.homedir());
- const target=path.join(base,'HomeKanban'),legacy=path.join(base,'SoloInspect');
- if(fs.existsSync(target)&&fs.existsSync(path.join(legacy,'soloinspect.sqlite'))&&!['homekanban.sqlite','soloinspect.sqlite'].some(name=>fs.existsSync(path.join(target,name)))){
-  throw new Error('An empty HomeKanban folder already exists beside your previous workspace. Keep both folders and resolve the destination before starting.');
- }
- if(!fs.existsSync(target)&&fs.existsSync(legacy))fs.renameSync(legacy,target);
- return target;
+ return assertAIAnodeDataDirectory(path.join(path.resolve(env.LOCALAPPDATA||os.homedir()),'AIanode'),env);
 }
-
 function databasePath(dataDir){
- fs.mkdirSync(dataDir,{recursive:true});
- const target=path.join(dataDir,'homekanban.sqlite'),legacy=path.join(dataDir,'soloinspect.sqlite');
- if(fs.existsSync(target))return target;
- if(fs.existsSync(legacy)){
-  // Recover/checkpoint an interrupted old session before changing the filename.
-  const db=new DatabaseSync(legacy);
-  try{
-   const result=db.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get();
-   if(result.busy)throw new Error('Close the previous inspection app before opening HomeKanban.');
-   if(db.prepare('PRAGMA quick_check').get().quick_check!=='ok')throw new Error('The existing workspace needs recovery before it can be renamed.');
-  }finally{db.close();}
-  fs.renameSync(legacy,target);
+ const directory=assertAIAnodeDataDirectory(dataDir);
+ const file=path.join(directory,DATABASE_NAME);
+ let entry;
+ try{entry=fs.lstatSync(file);}catch(error){if(error.code!=='ENOENT')throw error;}
+ if(entry){
+  // A differently named link must never turn this app into a writer for the
+  // original HomeKanban database or another application's live workspace.
+  assertUnlinkedDatabase(file,entry);
+  assertReadableDatabase(file);
  }
- return target;
+ else{
+  const backups=path.join(directory,'backups');
+  if(fs.existsSync(file+'-wal')||fs.existsSync(file+'-journal')||(fs.existsSync(backups)&&fs.statSync(backups).isDirectory()&&fs.readdirSync(backups).some(name=>/^backup-.*\.json$/.test(name))))throw new Error('Your saved AI anode workspace is missing: '+file+'. No empty workspace was created. Keep this folder and its backups for recovery.');
+ }
+ fs.mkdirSync(directory,{recursive:true});
+ return file;
 }
-module.exports={defaultDataDirectory,databasePath};
+module.exports={defaultDataDirectory,databasePath,assertAIAnodeDataDirectory,DATABASE_NAME,PIN_NAME,PIN_FORMAT};

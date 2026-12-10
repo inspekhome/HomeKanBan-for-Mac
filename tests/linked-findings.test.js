@@ -41,8 +41,8 @@ test('component links, narratives, captions, and photos survive save, backup, re
  const {state,report}=fixture();const base=path.resolve('work/tests');fs.mkdirSync(base,{recursive:true});const dataDir=fs.mkdtempSync(path.join(base,'linked-'));
  let app=createApp({dataDir,port:0});let url=await app.start();
  try{
-  const home=await (await fetch(url)).text(),token=home.match(/name="solo-token" content="([a-f0-9]+)"/)[1];
-  const request=(endpoint,method='GET',body)=>fetch(url+endpoint,{method,headers:{'X-Solo-Token':token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+  const home=await (await fetch(url)).text(),token=home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1];
+  const request=(endpoint,method='GET',body)=>fetch(url+endpoint,{method,headers:{'X-AI-Anode-Token':token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
   assert.equal((await request('/api/state','PUT',{state,revision:0})).status,200);
   const backup=await (await request('/api/backup')).json();assert.deepEqual(backup.state.reports[0].findings,report.findings);
   assert.equal((await request('/api/restore','POST',{backup,revision:1})).status,200);

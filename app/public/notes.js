@@ -1,34 +1,50 @@
 'use strict';
-// Keep the original image and small annotation snapshots so Undo survives saving.
-function photoEditorData(photo){return photo?.editor?.version===1?photo.editor:null;}
-function commitPhotoEdit(photo,edit){
- const src=edit.src;
+// Accept previous HomeKanBan backups without flattening their editable marks.
+function photoEditorData(photo){return photo?.editModel?{version:1,model:photo.editModel,history:PhotoEditor.history(photo.editModel,photo.editHistory)}:photo?.editor?.version===1?photo.editor:null;}
+function commitPhotoEdit(photo,edit,src=edit.src){
  photo.src=src;
  if(edit.model&&Array.isArray(edit.history)){
-  if(edit.model.turns===0&&!edit.model.shapes.length&&!edit.history.length)delete photo.editor;
-  else photo.editor={version:1,model:edit.model,history:edit.history};
+  const history=PhotoEditor.savedHistory(edit.history),modern=!!(photo.editModel||photo.originalSrc||edit.originalSrc||edit.model.shapes.some(shape=>shape.aiRunId));
+  if(modern){photo.editModel=edit.model;photo.editHistory=history;delete photo.editor;}
+  else if(edit.model.turns===0&&!edit.model.shapes.length&&!history.length)delete photo.editor;
+  else photo.editor={version:1,model:edit.model,history};
  }
+ if(edit.originalSrc||photo.originalSrc)photo.originalSrc=edit.originalSrc||photo.originalSrc;
 }
-// Completed gestures stay as inexpensive models until a preview or save needs JPEG.
+// Report-page photo sessions are independent. Completed gestures update the shared
+// photo record when saved or closed; encoding stays out of the drawing path.
 const ReportPhotos=(()=>{
- const sessions=new Map();
+ const sessions=new Map(),undoing=new Set();
  const tools=[['left','Rotate left 90°'],['right','Rotate right 90°'],['arrow','Draw arrow'],['line','Draw straight line'],['arrow-row','Draw arrow row'],['rect','Draw rectangle'],['circle','Draw circle'],['text','Add text'],['undo','Undo']];
- const isCurrent=s=>sessions.get(s.card)===s&&state.reports.includes(s.r)&&s.r.findings.includes(s.finding)&&s.finding.photos.includes(s.photo);
+ const working=f=>typeof ReportAI!=='undefined'?ReportAI.finding(f):f;
+ const isPending=s=>typeof ReportAI!=='undefined'&&ReportAI.isPending(s.finding);
+ const isPhotoCurrent=s=>state.reports.includes(s.r)&&s.r.findings.includes(s.finding)&&working(s.finding).photos.includes(s.photo);
+ const isCurrent=s=>sessions.get(s.card)===s&&isPhotoCurrent(s);
  const button=(name,label,icon)=>`<button type="button" class="photo-icon ${['arrow','line','arrow-row','rect','circle','text'].includes(name)?'red-photo-tool':''}" data-report-photo="${name}" title="${label}" aria-label="${label}">${PhotoEditor.icon(icon||name)}</button>`;
  function controls(){return `<div class="report-photo-tools" role="group" aria-label="Photo tools">${tools.map(([name,label])=>button(name,label)).join('')}${button('save','Save photo')}</div><p class="report-photo-hint">Drag to draw. Press Esc to move or resize marks. Changes save locally; Save photo closes the tools.</p>`;}
- function matchingCards(s){return [...document.querySelectorAll('.report-photo')].filter(card=>card.dataset.photoFinding===s.finding.id&&Number(card.dataset.photoIndex)===s.finding.photos.indexOf(s.photo));}
+ function matchingCards(s){return [...document.querySelectorAll('.report-photo')].filter(card=>card.dataset.photoFinding===s.finding.id&&Number(card.dataset.photoIndex)===working(s.finding).photos.indexOf(s.photo));}
  function preview(s){
-  for(const card of matchingCards(s)){if(sessions.has(card))continue;const img=card.querySelector('.report-photo-surface img');if(img)img.src=s.photo.src;}
+  for(const card of matchingCards(s)){
+   const undo=card.querySelector('[data-report-photo="quick-undo"]');if(undo)undo.disabled=undoing.has(s.photo)||!PhotoEditor.canUndo((s.pending||photoEditorData(s.photo))?.model,(s.pending||photoEditorData(s.photo))?.history);
+   if(sessions.has(card))continue;const img=card.querySelector('.report-photo-surface img');if(img)img.src=s.photo.src;
+  }
+ }
+ function apply(s,edit){
+  if(!isPhotoCurrent(s))return;
+  const prior=photoEditorData(s.photo),savedHistory=PhotoEditor.savedHistory(edit.history),src=edit.src;
+  const sameModel=prior?.model?.src===edit.model?.src&&prior?.model?.width===edit.model?.width&&prior?.model?.height===edit.model?.height&&prior?.model?.turns===edit.model?.turns&&JSON.stringify(prior?.model?.shapes)===JSON.stringify(edit.model?.shapes);
+  if(s.photo.src===src&&sameModel&&JSON.stringify(prior?.history||[])===JSON.stringify(savedHistory))return;
+  commitPhotoEdit(s.photo,edit,src);
+  if(isPending(s))ReportAI.refresh();else{s.r.status='draft';s.r.updated=new Date().toISOString();changed();}
+  preview(s);
  }
  function update(s,edit){
-  if(!isCurrent(s))return;
-  s.pending=edit;s.r.status='draft';s.r.updated=new Date().toISOString();changed();
+  if(!isCurrent(s))return;s.pending=edit;
+  if(isPending(s))ReportAI.refresh();else{s.r.status='draft';s.r.updated=new Date().toISOString();changed();}
  }
- function materialize(s){
-  if(!isCurrent(s))return;
-  if(s.pending){commitPhotoEdit(s.photo,s.pending);s.pending=null;preview(s);}
- }
+ function materialize(s){if(isCurrent(s)&&s.pending){const edit=s.pending;apply(s,edit);if(s.pending===edit)s.pending=null;}}
  function flush(s){if(isCurrent(s)){s.controller?.flush();materialize(s);}}
+ function flushAll(){for(const s of sessions.values())materialize(s);}
  function updateState(s,status){
   if(!isCurrent(s))return;
   s.card.querySelectorAll('[data-report-photo]').forEach(b=>{
@@ -50,33 +66,47 @@ const ReportPhotos=(()=>{
  }
  function closeWithin(container){for(const s of [...sessions.values()])if(container?.contains(s.card))close(s);}
  function closeFinding(id){for(const s of [...sessions.values()])if(s.finding.id===id)close(s);}
- // Autosave must not cancel an in-progress drag; only materialize completed edits.
- function flushAll(){for(const s of sessions.values())materialize(s);}
  async function open(card){
   if(sessions.has(card)||route!=='editor')return;
-  const r=report(),finding=r?.findings.find(f=>f.id===card.dataset.photoFinding),photo=finding?.photos[Number(card.dataset.photoIndex)];if(!photo)return;
+  const r=report(),finding=r?.findings.find(f=>f.id===card.dataset.photoFinding),photo=finding&&working(finding).photos[Number(card.dataset.photoIndex)];if(!photo||undoing.has(photo))return;
   // The same photo occurs in Summary and System Checks. Keep a single writer.
   for(const existing of [...sessions.values()])if(existing.photo===photo)close(existing);
   const s={card,r,finding,photo,controller:null};sessions.set(card,s);
   const panel=card.querySelector('.report-photo-controls');panel.innerHTML=controls();panel.hidden=false;
+  if(isPending(s))card.querySelector('.report-photo-hint').textContent='AI results save automatically when processing finishes. If saving fails, use Retry save.';
   panel.querySelectorAll('button').forEach(b=>b.disabled=true);
   card.classList.add('report-photo-editing');card.querySelector('[data-report-photo="open"]').setAttribute('aria-expanded','true');
   const host=card.querySelector('.report-photo-surface');
   try{
    const editor=photoEditorData(photo);
-   const controller=await PhotoEditor.mount(host,{src:photo.src,pending:editor?.model,undoHistory:editor?.history,renderedSrc:editor?photo.src:undefined,maxHeight:()=>host.clientHeight||300,onChange:edit=>update(s,edit),onState:status=>updateState(s,status)});
+   const controller=await PhotoEditor.mount(host,{src:photo.src,pending:editor?.model||null,undoHistory:editor?.history,renderedSrc:editor?photo.src:undefined,maxHeight:()=>host.clientHeight||300,onChange:edit=>update(s,edit),onState:status=>{s.status=status;updateState(s,status);}});
    if(!isCurrent(s)||!card.isConnected){controller.dispose();return;}
-   s.controller=controller;panel.querySelectorAll('button').forEach(b=>b.disabled=false);updateState(s,{tool:'select',canUndo:!!editor?.history?.length,selected:false});
+   s.controller=controller;panel.querySelectorAll('button').forEach(b=>b.disabled=false);updateState(s,s.status||{tool:'select',canUndo:PhotoEditor.canUndo(editor?.model,editor?.history),selected:false});
   }catch(error){close(s);throw error;}
+ }
+ async function quickUndo(card){
+  if(route!=='editor')return;
+  const r=report(),finding=r?.findings.find(f=>f.id===card.dataset.photoFinding),photo=finding&&working(finding).photos[Number(card.dataset.photoIndex)];if(!photo||undoing.has(photo))return;
+  const s={card,r,finding,photo};undoing.add(photo);preview(s);
+  try{
+   const active=[...sessions.values()].find(value=>value.photo===photo);
+   if(active){if(!active.controller)return;active.controller.command('undo');}
+   else{
+    const source=photo.src,editor=photoEditorData(photo),model=editor?.model,stored=editor?.history,edit=await PhotoEditor.undo(source,model,stored);
+    if(edit&&isPhotoCurrent(s)&&photo.src===source&&photoEditorData(photo)?.model===model)apply(s,edit);
+   }
+  }finally{undoing.delete(photo);if(isPhotoCurrent(s))preview(s);}
  }
  async function activate(card,name){
   if(name==='open')return open(card);
+  if(name==='quick-undo')return quickUndo(card);
   const s=sessions.get(card);if(!s?.controller||!isCurrent(s))return;
   if(name==='save'){
-   flush(s);await saveNow();close(s);toast('Photo saved. Linked report views are updated.');
+   flush(s);if(isPending(s)){close(s);ReportAI.refresh();toast('Photo changes kept with the AI results for automatic saving. If saving fails, use Retry save.');}
+   else{await saveNow();close(s);toast('Photo saved. Linked report views are updated.');}
   }else{
    s.controller.command(name);
-   const hint=card.querySelector('.report-photo-hint');if(hint)hint.textContent=name==='arrow-row'?'Drag across the row to place separate parallel arrows. Use the end handles to resize, the middle handle for arrow height, and the blue handle to rotate.':'Drag to draw. Press Esc to move or resize marks. Changes save locally; Save photo closes the tools.';
+   const hint=card.querySelector('.report-photo-hint');if(hint)hint.textContent=name==='arrow-row'?'Drag across the row to place separate parallel arrows. Use the end handles to resize, the middle handle for arrow height, and the blue handle to rotate.':isPending(s)?'AI results save automatically when processing finishes. If saving fails, use Retry save.':'Drag to draw. Press Esc to move or resize marks. Changes save locally; Save photo closes the tools.';
   }
  }
  document.addEventListener('click',async ev=>{
@@ -97,7 +127,7 @@ function syncNoteVoiceScope(reportId){
 const noteAction=(name,label,extra='',cls='')=>`<button type="button" data-note-action="${name}" ${extra} class="${cls}">${label}</button>`;
 const noteLibrary=()=>state.noteLibrary||[];
 // Window preferences belong to this browser/computer, never to a report draft.
-const NOTE_WINDOW_KEY='soloinspect-note-window-v1';
+const NOTE_WINDOW_KEY='ai-anode-note-window-v1';
 let noteWindowPreference=null,noteWindowDrag=null;
 function noteWindowBounds(){return {width:Math.max(1,window.innerWidth-24),height:Math.max(1,window.innerHeight-24)};}
 function fitNoteWindow(size){
@@ -189,43 +219,22 @@ function noteHint(message){$('#note-message').textContent=message;}
 function positionNoteAIButton(){
  const session=noteEditor,dialog=$('#note-dialog');
  if(typeof ResizeObserver==='undefined')return;
- const button=dialog.querySelector('[data-note-action="ai"]'),undo=dialog.querySelector('[data-note-action="undo-ai"]');
+ const button=dialog.querySelector('.note-ai-actions');
  const category=dialog.querySelector('.note-categories input[value="Recommendation"]').closest('label');
  const help=dialog.querySelector('.note-ai-control .help');
- const save=dialog.querySelector('[data-note-action="save"]');
  const align=()=>{
   if(noteEditor!==session||!dialog.open)return;
-  // Position the buttons without moving the toolbar or the surrounding layout.
+  // Translate only this button, preserving the toolbar, help text and their layout space.
   button.style.translate='none';
-  const action=save.getBoundingClientRect();
-  button.style.width=`${action.width}px`;
-  // Keep hover effects without animating the position used by repeated measurements.
-  undo.style.transitionProperty='background-color, border-color, box-shadow, color, opacity';
-  undo.style.translate='none';
   const target=category.getBoundingClientRect(),rect=button.getBoundingClientRect();
-  if(!undo.hidden){
-   const undoRect=undo.getBoundingClientRect();
-   const helpTop=help.getBoundingClientRect().top;
-   // In a narrow window, keep this column below any formatting control above it.
-   let upperEdge=target.bottom;
-   for(const control of dialog.querySelectorAll('.note-format-toolbar button,.note-summary-toggle')){
-    const bounds=control.getBoundingClientRect();
-    if(bounds.left<action.right&&bounds.right>action.left&&bounds.bottom<=helpTop)upperEdge=Math.max(upperEdge,bounds.bottom);
-   }
-   const gap=Math.max(0,(helpTop-upperEdge-rect.height-undoRect.height)/3);
-   const top=upperEdge+gap;
-   button.style.translate=`${action.right-rect.right}px ${top-rect.top}px`;
-   undo.style.translate=`${(action.left+action.right-undoRect.left-undoRect.right)/2}px ${top+rect.height+gap-undoRect.top}px`;
-   return;
-  }
   const lowerEdge=help.getBoundingClientRect().top;
   // Keep the upward shift modest when the tools wrap onto separate rows.
   const top=Math.max(target.bottom+2,rect.top-16,(target.bottom+lowerEdge-rect.height)/2);
-  button.style.translate=`${action.right-rect.right}px ${Math.min(0,top-rect.top)}px`;
+  button.style.translate=`${target.right-rect.right}px ${Math.min(0,top-rect.top)}px`;
  };
  session.positionAIButton=align;
  session.aiPositionObserver=new ResizeObserver(align);
- for(const element of [dialog.querySelector('.note-writing'),category,button,help,save])session.aiPositionObserver.observe(element);
+ for(const element of [dialog.querySelector('.note-writing'),category,button,help])session.aiPositionObserver.observe(element);
  align();
 }
 function noteDestination(r,draft){const ref=findingComponent(r,draft);return draft.origin==='summary'?'':ref?`${ref.section.name} / ${ref.item.name}`:'System Checks / Other observations';}
@@ -240,11 +249,13 @@ function setNoteSummary(included){
 function openNote(findingId=null,sectionId=null,itemId=null,origin=null,source='checklist'){
  disposeWording('note-text');
  noteEditor?.voice?.dispose();
+ if(noteEditor?.annotationBusy&&$('#note-confirm').open)$('#note-confirm').close('cancel');
+ noteEditor?.annotationController?.abort();
  noteEditor?.aiPositionObserver?.disconnect();
  if($('#voice-confirm')?.open)$('#voice-confirm').close('cancel');
  if(typeof ReportPhotos!=='undefined')ReportPhotos.closeFinding(findingId);
  const r=report(),existing=r.findings.find(f=>f.id===findingId),section=r.sections.find(s=>s.id===sectionId),item=section?.items.find(i=>i.id===itemId);
- const draft=existing?clone(existing):{id:uid(),location:item?`${section.name} / ${item.name}`:'',category:categories[0],text:'',photos:[],includeInSummary:true,origin:source,...(item?{sectionId:section.id,itemId:item.id}:{})};
+ const draft=existing?clone(typeof ReportAI==='undefined'?existing:ReportAI.finding(existing)):{id:uid(),location:item?`${section.name} / ${item.name}`:'',category:categories[0],text:'',photos:[],includeInSummary:true,origin:source,...(item?{sectionId:section.id,itemId:item.id}:{})};
  if(draft.origin==='summary')draft.includeInSummary=true;
  const returnAnchor=origin||(draft.origin==='summary'?'finding-':'check-finding-')+draft.id;
  noteEditor={reportId:r.id,draft,original:JSON.stringify(draft),existing:!!existing,photoDrafts:new Map(),origin:returnAnchor,summaryOnly:draft.origin==='summary',busy:false};
@@ -254,9 +265,9 @@ function openNote(findingId=null,sectionId=null,itemId=null,origin=null,source='
  <section class="note-photo-section" aria-label="Photos"><input id="note-photo-file" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><div id="note-photos"></div></section>
  ${wordingMarkup('note-text','Note / report narrative',draft,'',true)}
  <fieldset class="note-categories"><legend class="visually-hidden">Category</legend>${categories.map(c=>`<label><input type="radio" name="note-category" data-note-field="category" value="${e(c)}" ${c===draft.category?'checked':''}><span>${e(c)}</span></label>`).join('')}</fieldset>
- <div class="note-tools"><div class="note-secondary-tools">${wordingToolbar('note-text','Note / report narrative',true)}${noteEditor.summaryOnly?'':`<div class="note-summary-control"><label class="note-summary-toggle"><input type="checkbox" role="switch" class="note-summary-switch" data-note-field="includeInSummary" ${draft.includeInSummary!==false?'checked':''}> Add to summary</label></div>`}</div><div class="note-ai-control">${noteAction('ai','✧ AI Revise','title="Polish all text in this note"','small')}${noteAction('undo-ai','Undo AI revision','hidden','small')}<p class="help">Uses your saved AI instructions. Requires Internet; API fees apply.</p></div></div></div>
+ <div class="note-tools"><div class="note-secondary-tools">${wordingToolbar('note-text','Note / report narrative',true)}${noteEditor.summaryOnly?'':`<div class="note-summary-control"><label class="note-summary-toggle"><input type="checkbox" role="switch" class="note-summary-switch" data-note-field="includeInSummary" ${draft.includeInSummary!==false?'checked':''}> Add to summary</label></div>`}</div><div class="note-ai-control"><div class="note-ai-actions">${noteAction('ai','✧ AI Revise','title="Polish all text in this note"','small')}${noteAction('undo-ai','Undo AI revision','hidden','small quiet')}<span class="note-ai-annotation-actions">${noteAction('ai-annotate','✧ AI Annotate','title="Find the issues described in this note in its photos"','small')}${noteAction('clear-ai-annotate',PhotoEditor.icon('undo'),'disabled aria-label="Clear AI arrows" title="Clear AI arrows"','small note-ai-clear')}</span></div><p id="note-annotation-disclosure" class="help">AI Annotate sends this Note's full text and all its photos directly to your configured AI provider. Internet and API fees apply. One pass per Note; use the square button to clear AI arrows before trying again. Review arrows before saving.</p><p id="note-annotation-results" class="help" role="status" hidden></p></div></div></div>
  <footer class="note-footer"><div id="note-message" class="help" role="status"></div><div class="actions">${noteAction('cancel','Cancel')}${noteAction('save',existing?'Update note':'Add note','','primary')}</div></footer></div><button type="button" class="note-window-grip" data-note-resize title="Drag to resize. Arrow keys also adjust the size."><span aria-hidden="true">◢</span></button>`;
- mountWording('note-text');renderNotePhotos();$('#note-dialog').classList.remove('note-bank-open');layoutNoteWindow();$('#note-dialog').showModal();positionNoteAIButton();$('#note-text').focus({preventScroll:true});$('#note-dialog').scrollTop=0;initNoteVoice(noteEditor);
+ mountWording('note-text');renderNotePhotos();$('#note-dialog').classList.remove('note-bank-open');layoutNoteWindow();$('#note-dialog').showModal();positionNoteAIButton();updateNoteAIControls();$('#note-text').focus({preventScroll:true});$('#note-dialog').scrollTop=0;initNoteVoice(noteEditor);loadNoteAnnotationDisclosure(noteEditor);
 }
 function initNoteVoice(session){
  if(typeof NoteVoice==='undefined')return;
@@ -296,7 +307,7 @@ async function toggleNoteVoice(){
  const current=()=>noteEditor===session&&route==='editor'&&currentId===session.reportId&&$('#note-dialog').open;
  try{
   const cfg=await api('/api/voice-settings');if(!current())return;
-  if(!cfg.multilingual||!cfg.hasKey){$('#note-voice-status').textContent=cfg.multilingual?'Set up your OpenAI API key in AI & settings → Voice Input first.':'Save your work, then restart HomeKanban to enable multilingual Voice Input.';return;}
+  if(!cfg.multilingual||!cfg.hasKey){$('#note-voice-status').textContent=cfg.multilingual?'Set up your OpenAI API key in AI & settings → Voice Input first.':'Save your work, then restart AI Anode for Mac to enable multilingual Voice Input.';return;}
   const allowed=await noteVoiceConsent.request(session.reportId,()=>confirmNoteVoice(session),current);
   if(!current())return;
   if(!allowed){$('#note-voice-status').textContent='Voice input was not started.';return;}
@@ -305,7 +316,7 @@ async function toggleNoteVoice(){
 }
 function confirmNoteVoice(session){
  const dialog=$('#voice-confirm'),r=state.reports.find(r=>r.id===session.reportId);if(!r)return Promise.resolve(false);
- dialog.innerHTML=`<h2 id="voice-confirm-title">Use voice input for this report?</h2><p><strong>${e(r.address||'Address not entered')}</strong>${r.client?'<br>'+e(r.client):''}</p><p>Click Stop to send this recording to <strong>OpenAI</strong> for transcription using your Voice Input API key. Internet and API charges apply. After 3 minutes, recording stops and transcribes automatically.</p><p>Languages are detected automatically. The original language is kept; use AI Revise for English wording. HomeKanban holds audio only in memory and does not save recordings to disk. Cancel voice discards the recording.</p><p class="help">Allow voice input while this report stays open. We will ask again when you leave and reopen it, or switch to another report. Your browser may also request microphone permission.</p><form method="dialog" class="actions"><button value="cancel" autofocus>Cancel</button><button value="allow" class="primary">Allow for this report</button></form>`;
+ dialog.innerHTML=`<h2 id="voice-confirm-title">Use voice input for this report?</h2><p><strong>${e(r.address||'Address not entered')}</strong>${r.client?'<br>'+e(r.client):''}</p><p>Click Stop to send this recording to <strong>OpenAI</strong> for transcription using your Voice Input API key. Internet and API charges apply. After 3 minutes, recording stops and transcribes automatically.</p><p>Languages are detected automatically. The original language is kept; use AI Revise for English wording. AI Anode for Mac holds audio only in memory and does not save recordings to disk. Cancel voice discards the recording.</p><p class="help">Allow voice input while this report stays open. We will ask again when you leave and reopen it, or switch to another report. Your browser may also request microphone permission.</p><form method="dialog" class="actions"><button value="cancel" autofocus>Cancel</button><button value="allow" class="primary">Allow for this report</button></form>`;
  return new Promise(resolve=>{dialog.addEventListener('close',()=>resolve(dialog.returnValue==='allow'),{once:true});dialog.returnValue='';dialog.showModal();});
 }
 async function finishNoteVoice(session){const complete=await session.voice.stop();return complete!==false&&noteEditor===session;}
@@ -320,7 +331,7 @@ function refreshNotePhoto(photo,session=noteEditor){
   host.innerHTML=`<img draggable="false" src="${e(pending?.src||photo.src)}" alt="${e(photo.caption||'Inspection photograph '+(index+1))}">`;
   host.draggable=true;host.setAttribute('role','img');host.classList.remove('photo-inline-active');
  }
- inlinePhotoState(session,photo,{tool:'select',canUndo:!!editor?.history?.length,changed:!!pending});
+ inlinePhotoState(session,photo,{tool:'select',canUndo:PhotoEditor.canUndo(editor?.model,editor?.history),changed:!!pending});
 }
 function endInlinePhoto(session=noteEditor,discard=false,refresh=true){
  const active=session?.inlinePhoto;if(!active)return;
@@ -331,8 +342,12 @@ function renderNotePhotos(){
  endInlinePhoto(noteEditor,false,false);
  const photos=noteEditor.draft.photos;
  const editTools=[['left','Rotate left 90°'],['right','Rotate right 90°'],['arrow','Draw arrow'],['line','Draw straight line'],['arrow-row','Draw arrow row'],['rect','Draw rectangle'],['circle','Draw circle'],['text','Add text']];
- $('#note-photos').innerHTML=photos.length?`<div class="note-photo-grid">${photos.map((ph,j)=>`<figure data-note-photo="${j}"><div class="note-photo-frame"><div class="note-photo-surface" data-note-photo-drag="${j}" draggable="true" tabindex="0" role="img" aria-label="Photo ${j+1}. Drag to reorder; Alt and arrow keys also move it." title="Drag this photo to change its order"><img draggable="false" src="${e(notePhotoSource(ph))}" alt="${e(ph.caption||'Inspection photograph '+(j+1))}"></div>${noteAction('remove-photo','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',`data-index="${j}" aria-label="Remove photo ${j+1}" title="Remove photo ${j+1}"`,'photo-remove')}</div><div class="note-photo-toolbar"><div class="note-photo-tools" role="group" aria-label="Edit photo ${j+1}">${editTools.map(([tool,label])=>noteAction('edit-photo',PhotoEditor.icon(tool),`data-index="${j}" data-tool="${tool}" aria-label="${label} on photo ${j+1}" title="${label}"`,'photo-icon '+(['left','right'].includes(tool)?'':'red-photo-tool'))).join('')}${noteAction('edit-photo',PhotoEditor.icon('undo'),`data-index="${j}" data-tool="undo" aria-label="Undo photo ${j+1} edit" title="Undo" ${(noteEditor.photoDrafts?.get(ph)||photoEditorData(ph))?.history?.length?'':'disabled'}`,'photo-icon')}${noteAction('save-photo',PhotoEditor.icon('save'),`data-index="${j}" aria-label="Save photo ${j+1}" title="Save photo" ${noteEditor.photoDrafts?.has(ph)?'':'disabled'}`,'photo-icon')}</div></div></figure>`).join('')}${photos.length<30?`<div class="note-photo-add-slot${photos.length%2?'':' note-photo-add-compact'}">${noteAction('add-photos','<span>Click to add photos, or drop them here. JPG, PNG, WebP</span><span class="note-photo-limit">up to 30 photos.</span>','aria-label="Add photos or drop images here"','note-drop-hint')}</div>`:''}</div>`:noteAction('add-photos','<span>Click to add photos, or drop them here. JPG, PNG, WebP</span><span class="note-photo-limit">up to 30 photos.</span>','aria-label="Add photos or drop images here"','note-drop-hint');
+ $('#note-photos').innerHTML=photos.length?`<div class="note-photo-grid">${photos.map((ph,j)=>`<figure data-note-photo="${j}"><div class="note-photo-frame"><div class="note-photo-surface" data-note-photo-drag="${j}" draggable="true" tabindex="0" role="img" aria-label="Photo ${j+1}. Drag to reorder; Alt and arrow keys also move it." title="Drag this photo to change its order"><img draggable="false" src="${e(notePhotoSource(ph))}" alt="${e(ph.caption||'Inspection photograph '+(j+1))}"></div>${noteAction('remove-photo','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',`data-index="${j}" aria-label="Remove photo ${j+1}" title="Remove photo ${j+1}"`,'photo-remove')}</div><div class="note-photo-toolbar"><div class="note-photo-tools" role="group" aria-label="Edit photo ${j+1}">${editTools.map(([tool,label])=>noteAction('edit-photo',PhotoEditor.icon(tool),`data-index="${j}" data-tool="${tool}" aria-label="${label} on photo ${j+1}" title="${label}"`,'photo-icon '+(['left','right'].includes(tool)?'':'red-photo-tool'))).join('')}${noteAction('edit-photo',PhotoEditor.icon('undo'),`data-index="${j}" data-tool="undo" aria-label="Undo photo ${j+1} edit" title="Undo" ${notePhotoCanUndo(ph)?'':'disabled'}`,'photo-icon')}${noteAction('save-photo',PhotoEditor.icon('save'),`data-index="${j}" aria-label="Save photo ${j+1}" title="Save photo" ${noteEditor.photoDrafts?.has(ph)?'':'disabled'}`,'photo-icon')}</div></div></figure>`).join('')}${photos.length<30?`<div class="note-photo-add-slot${photos.length%2?'':' note-photo-add-compact'}">${noteAction('add-photos','<span>Click to add photos, or drop them here. JPG, PNG, WebP</span><span class="note-photo-limit">up to 30 photos.</span>','aria-label="Add photos or drop images here"','note-drop-hint')}</div>`:''}</div>`:noteAction('add-photos','<span>Click to add photos, or drop them here. JPG, PNG, WebP</span><span class="note-photo-limit">up to 30 photos.</span>','aria-label="Add photos or drop images here"','note-drop-hint');
 }
+function notePhotoEdit(session,photo){const saved=photoEditorData(photo);return session.photoDrafts?.get(photo)||(saved?{model:saved.model,src:photo.src,history:PhotoEditor.history(saved.model,saved.history)}:null);}
+function notePhotoCanUndo(photo){const edit=notePhotoEdit(noteEditor,photo);return PhotoEditor.canUndo(edit?.model,edit?.history);}
+function setNotePhotoEdit(session,photo,edit){const prior=session.photoDrafts?.get(photo),originalSrc=prior?.originalSrc||photo.originalSrc;session.photoDrafts??=new Map();if(originalSrc)edit.originalSrc=originalSrc;session.photoDrafts.set(photo,edit);}
+function commitNotePhoto(photo,edit){commitPhotoEdit(photo,edit);}
 function applyNotePhotoDrafts(session){
  const activePhoto=session.inlinePhoto?.photo;endInlinePhoto(session,false,false);
  const activeChanged=session.photoDrafts?.has(activePhoto);
@@ -349,19 +364,19 @@ function inlinePhotoState(session,photo,status){
  card.querySelector('[data-tool="undo"]').disabled=!status.canUndo;
  card.querySelector('[data-note-action="save-photo"]').disabled=!session.photoDrafts.has(photo)&&!status.changed;
 }
-async function editNotePhoto(index,tool){
+async function editNotePhoto(index,tool,selectionPoint){
  const session=noteEditor;if(!session||session.busy)return;const photo=session.draft.photos[index];if(!photo)return;
- if(session.inlinePhoto?.photo===photo&&session.inlinePhoto.controller){session.inlinePhoto.controller.command(tool);if(['arrow-row','end-arrows'].includes(tool))noteHint('Drag across the row to place separate parallel arrows. Drag end handles to resize, the middle handle to adjust arrow height, or the blue round handle to rotate. Save photo when finished.');return;}
+ if(session.inlinePhoto?.photo===photo&&session.inlinePhoto.controller){if(selectionPoint!==undefined)session.inlinePhoto.controller.selectAt(selectionPoint);else session.inlinePhoto.controller.command(tool);if(['arrow-row','end-arrows'].includes(tool))noteHint('Drag across the row to place separate parallel arrows. Drag end handles to resize, the middle handle to adjust arrow height, or the blue round handle to rotate. Save photo when finished.');return;}
  endInlinePhoto(session);session.photoDrafts??=new Map();session.busy=true;$('#note-dialog [data-note-action="save"]').disabled=true;
  try{
-  const pending=session.photoDrafts.get(photo),editor=pending||photoEditorData(photo);
+  const pending=notePhotoEdit(session,photo);
   if(tool==='left'||tool==='right'){
-   const edit=await PhotoEditor.turn(photo.src,tool==='left'?-1:1,editor?.model,editor?.history);if(noteEditor!==session)return;
-   session.photoDrafts.set(photo,edit);refreshNotePhoto(photo,session);noteHint('Photo rotated. Save photo to apply it, or keep editing.');
+   const edit=await PhotoEditor.turn(photo.src,tool==='left'?-1:1,pending?.model,pending?.history);if(noteEditor!==session)return;
+   setNotePhotoEdit(session,photo,edit);refreshNotePhoto(photo,session);noteHint('Photo rotated. Save photo to apply it, or keep editing.');
   }else{
    const card=$(`#note-photos [data-note-photo="${index}"]`),host=card.querySelector('.note-photo-surface'),active={photo,controller:null};session.inlinePhoto=active;
-   const controller=await PhotoEditor.mount(host,{src:photo.src,pending:editor?.model,undoHistory:editor?.history,renderedSrc:pending?.src||(editor?photo.src:undefined),tool:tool==='undo'?'select':tool,onChange:edit=>{if(noteEditor===session&&session.draft.photos.includes(photo)){session.photoDrafts.set(photo,edit);noteHint('Photo changed. Save photo to finish.');}},onState:status=>inlinePhotoState(session,photo,status)});
-   if(noteEditor!==session||session.inlinePhoto!==active){controller.dispose();return;}active.controller=controller;if(tool==='undo')controller.command('undo');
+   const controller=await PhotoEditor.mount(host,{src:photo.src,pending:pending?.model,undoHistory:pending?.history,renderedSrc:pending?.src,tool:tool==='undo'?'select':tool,onChange:edit=>{if(noteEditor===session&&session.draft.photos.includes(photo)){setNotePhotoEdit(session,photo,edit);noteHint('Photo changed. Save photo to finish.');}},onState:status=>inlinePhotoState(session,photo,status)});
+   if(noteEditor!==session||session.inlinePhoto!==active){controller.dispose();return;}active.controller=controller;if(selectionPoint!==undefined)controller.selectAt(selectionPoint);if(tool==='undo')controller.command('undo');
    if(['arrow-row','end-arrows'].includes(tool))noteHint('Drag across the row to place separate parallel arrows. Drag end handles to resize, the middle handle to adjust arrow height, or the blue round handle to rotate. Save photo when finished.');
   }
  }catch(err){toast(err.message,true);if(noteEditor===session){endInlinePhoto(session,true);refreshNotePhoto(photo,session);noteHint(err.message);}}
@@ -384,43 +399,48 @@ async function addNotePhotos(files){
  finally{session.busy=false;if(noteEditor===session)$('#note-dialog [data-note-action="save"]').disabled=false;}
 }
 async function closeNote(force=false){
- if(noteEditor?.saving&&!force){noteHint('Saving this note. Please wait before closing.');return;}
+ if(noteEditor?.saving)return;
  if($('#voice-confirm')?.open)$('#voice-confirm').close('cancel');
  if(!force&&(noteChanged()||noteEditor?.voice?.active)&&!await confirmNote('Discard the unsaved changes and any pending voice recording in this note?'))return;
+ if(noteEditor?.annotationBusy&&$('#note-confirm').open)$('#note-confirm').close('cancel');
+ noteEditor?.annotationController?.abort();
  noteEditor?.voice?.abort('Voice input stopped.');
  noteEditor?.voice?.dispose();noteEditor?.aiPositionObserver?.disconnect();endInlinePhoto(noteEditor,true);$('#note-dialog').close();noteEditor=null;
 }
 async function saveNote(){
- const session=noteEditor;if(!session||session.busy||session.saving)return;
+ const session=noteEditor;if(!session||session.busy)return;
  if(session.voice?.active&&!await finishNoteVoice(session))return;
  const r=state.reports.find(r=>r.id===session.reportId);if(!r)throw Error('The report no longer exists.');
  applyNotePhotoDrafts(session);
  if(session.summaryOnly){session.draft.origin='summary';session.draft.includeInSummary=true;}
  if(!session.draft.text.trim()&&!session.draft.photos.length)throw Error('Enter a note or add a photo before saving.');
- const finding=clone(session.draft),original=JSON.stringify(finding),existing=session.existing,updated=new Date().toISOString();
- const origin=finding.includeInSummary===false?'check-finding-'+finding.id:session.origin;
- session.saving=true;$('#note-dialog [data-note-action="save"]').disabled=true;
+ const item=clone(session.draft),updated=new Date().toISOString();
+ const origin=session.draft.includeInSummary===false?'check-finding-'+session.draft.id:session.origin;
+ session.busy=true;session.saving=true;
  try{
   await commitWorkspaceEdit(workspace=>{
-   const target=workspace.reports.find(r=>r.id===session.reportId);if(!target)throw Error('The report no longer exists.');
-   if(existing){const index=target.findings.findIndex(f=>f.id===finding.id);if(index<0)throw Error('The note no longer exists.');target.findings[index]=clone(finding);}
-   else target.findings.push(clone(finding));
+   const target=workspace.reports.find(report=>report.id===session.reportId);if(!target)throw Error('The report no longer exists.');
+   const index=target.findings.findIndex(f=>f.id===item.id);
+   if(session.existing&&index<0)throw Error('The note no longer exists.');
+   if(index<0)target.findings.push(clone(item));else target.findings[index]=clone(item);
    target.status='draft';target.updated=updated;
   });
-  if(noteEditor!==session)return;
-  session.existing=true;session.original=original;
-  if(noteChanged()){noteHint('Note saved. Newer edits are still open; save again when ready.');return;}
-  await closeNote(true);render();jumpTo(origin);toast('Note saved. Linked views have been updated.');
- }finally{session.saving=false;if(noteEditor===session)$('#note-dialog [data-note-action="save"]').disabled=false;}
+  session.existing=true;session.original=JSON.stringify(item);
+  if(typeof ReportAI!=='undefined')ReportAI.forgetFinding(item.id);
+  session.saving=false;
+  if(noteEditor===session&&noteChanged()){render();noteHint('Note saved. Newer edits are still open; save again when ready.');toast('Note saved. Newer edits are still open; save again when ready.');}
+  else{await closeNote(true);render();jumpTo(origin);toast('Note saved. Linked views have been updated.');}
+ }finally{session.busy=false;session.saving=false;}
 }
 function updateNoteAIControls(){
- const button=$('#note-dialog [data-note-action="ai"]'),undo=$('#note-dialog [data-note-action="undo-ai"]');
- button.disabled=!!noteEditor?.aiBusy;button.textContent=noteEditor?.aiBusy?'Revising…':'✧ AI Revise';button.setAttribute('aria-busy',String(!!noteEditor?.aiBusy));
- undo.hidden=!noteEditor?.aiUndo;undo.disabled=!!noteEditor?.aiBusy;
+ const button=$('#note-dialog [data-note-action="ai"]');
+ button.disabled=!!noteEditor?.aiBusy||!!noteEditor?.annotationBusy;button.textContent=noteEditor?.aiBusy?'Revising…':'✧ AI Revise';button.setAttribute('aria-busy',String(!!noteEditor?.aiBusy));
+ const undo=$('#note-dialog [data-note-action="undo-ai"]');if(undo){undo.hidden=!noteEditor?.aiUndo;undo.disabled=!!noteEditor?.aiBusy||!!noteEditor?.annotationBusy;}
+ updateNoteAnnotationControls();
  noteEditor?.positionAIButton?.();
 }
 async function reviseNote(){
- const session=noteEditor;if(!session||session.aiBusy)return;
+ const session=noteEditor;if(!session||session.aiBusy||session.annotationBusy)return;
  if(session.voice?.active&&!await finishNoteVoice(session))return;
  if(session.aiBusy||noteEditor!==session)return;
  // Always read the entire editor at click time, regardless of the current selection.
@@ -432,7 +452,7 @@ async function reviseNote(){
  try{
   const cfg=await api('/api/settings');if(noteEditor!==session)return;
   if(!cfg.hasKey||!cfg.model)throw Error('Configure your API key and model in AI & settings first. Your note has not been sent.');
-  if(cfg.aiRevision!=='polish-v2')throw Error('Save your work, then exit and reopen HomeKanban to activate the updated AI Revise. Your note has not been sent.');
+  if(cfg.aiRevision!=='polish-v2')throw Error('Save your work, then exit and reopen AI Anode for Mac to activate the updated AI Revise. Your note has not been sent.');
   if(!unchanged()){noteHint('The note changed. Click AI Revise again to revise the latest text. Nothing was sent.');return;}
   noteHint('Polishing all note text: spelling, grammar, and clarity…');
   const result=await api('/api/ai','POST',{text:original.text,language:'English'});
@@ -441,16 +461,141 @@ async function reviseNote(){
   if(typeof result.draft!=='string'||!result.draft.trim()||result.draft.length>100000)throw Error('The AI service did not return usable wording. Your note is unchanged.');
   Wording.assign(session.draft,[{text:result.draft}]);setWording('note-text',session.draft);
   session.aiUndo={before:original,after:readWording($('#note-text'))};
-  noteHint('AI revision applied. Review the wording, then select '+(session.existing?'Update note':'Add note')+'. Use Undo AI revision to restore your previous wording.');
+  noteHint('AI revision applied. Review or edit the wording, then select '+(session.existing?'Update note':'Add note')+' to save.');
  }catch(error){if(noteEditor===session)noteHint(error.message);}
  finally{session.aiBusy=false;if(noteEditor===session)updateNoteAIControls();}
 }
 async function undoNoteAI(){
- const session=noteEditor,undo=session?.aiUndo;if(!undo||session.aiBusy)return;
+ const session=noteEditor,undo=session?.aiUndo;if(!undo||session.aiBusy||session.annotationBusy)return;
  if(JSON.stringify(readWording($('#note-text')))!==JSON.stringify(undo.after)&&!await confirmNote('Restore the wording from before AI Revise? This will also replace text edits made since that revision.','Restore previous wording'))return;
  if(noteEditor!==session||session.aiUndo!==undo)return;
  Wording.assign(session.draft,Wording.runs(undo.before));setWording('note-text',session.draft);delete session.aiUndo;updateNoteAIControls();noteHint('Previous wording restored. Save the note when ready.');
 }
+// AI annotation remains a local photo draft until the inspector saves this Note.
+function noteAnnotationRun(session=noteEditor){
+ if(session?.draft.aiAnnotation?.completed)return session.draft.aiAnnotation;
+ // Earlier experimental saves retained an original but did not tag individual AI arrows.
+ if(!session?.draft.aiAnnotationCleared&&session?.draft.photos?.some(photo=>photo.originalSrc&&photo.editModel))return {version:1,completed:true,runId:'legacy-v0',photoCount:session.draft.photos.length};
+ return null;
+}
+function updateNoteAnnotationControls(){
+ const session=noteEditor,button=$('#note-dialog [data-note-action="ai-annotate"]'),clear=$('#note-dialog [data-note-action="clear-ai-annotate"]'),complete=!!noteAnnotationRun(session);
+ if(!button)return;
+ button.disabled=!!session?.annotationBusy||!!session?.aiBusy||complete;button.textContent=session?.annotationBusy?'Locating…':'✧ AI Annotate';button.setAttribute('aria-busy',String(!!session?.annotationBusy));
+ button.title=session?.annotationBusy?'AI is processing this Note. Please wait; the square button cancels.':complete?'Already processed. Use Clear AI arrows to run again.':'Find the issues described in this Note in all its photos';
+ if(clear){const cancelling=!!session?.annotationBusy&&!session.annotationClearing;clear.disabled=!!session?.annotationClearing||!!session?.aiBusy||(!cancelling&&!complete);clear.setAttribute('aria-label',cancelling?'Cancel AI annotation':'Clear AI arrows');clear.title=cancelling?'Cancel AI annotation':'Clear AI arrows';clear.innerHTML=cancelling?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10a6 6 0 0 1 0 12M4 9l6-6M4 9l6 6"/></svg>';}
+}
+function photoSnapshot(session){return session.draft.photos.map((photo,index)=>{const edit=notePhotoEdit(session,photo);return {photo,id:'photo-'+(index+1),src:session.photoDrafts?.get(photo)?.src||photo.src,edit,stamp:JSON.stringify(edit),saved:{src:photo.src,...(photo.originalSrc?{originalSrc:photo.originalSrc}:{}),...(photo.editModel?{editModel:clone(photo.editModel),editHistory:clone(photo.editHistory||[])}:{})}};});}
+function annotationSnapshotCurrent(session,text,photos){
+ if(noteEditor!==session||session.busy||session.inlinePhoto||readWording($('#note-text')).text!==text||session.draft.photos.length!==photos.length)return false;
+ return photos.every((p,index)=>session.draft.photos[index]===p.photo&&(session.photoDrafts?.get(p.photo)?.src||p.photo.src)===p.src&&JSON.stringify(notePhotoEdit(session,p.photo))===p.stamp);
+}
+function setNoteAnnotationDisclosure(session,cfg){
+ if(noteEditor!==session)return;
+ const message=$('#note-annotation-disclosure');if(!message)return;
+ let provider;try{provider=new URL(cfg.endpoint).host;}catch{provider='your configured AI provider';}
+ const destination=cfg.model?`${provider} (${cfg.model})`:provider;
+ message.textContent=`AI Annotate sends this Note's full text and all its photos directly to ${destination}. No other notes or separate report contact fields are sent. Internet and API fees apply. One pass per Note; use the square button to clear AI arrows before trying again. Review arrows before saving.`;
+}
+async function loadNoteAnnotationDisclosure(session){
+ try{const cfg=await api('/api/settings');setNoteAnnotationDisclosure(session,cfg);}catch{/* Keep the inline disclosure if local settings cannot be read yet. */}
+}
+function cancelNoteAnnotation(){const session=noteEditor;if(!session?.annotationBusy)return;session.annotationController?.abort();if($('#note-confirm').open)$('#note-confirm').close('cancel');noteHint('AI Annotate cancelled. No suggestions were applied. The provider may have received photos already sent.');}
+function noteAnnotationRequest(text,photos){
+ if(photos.length>30)throw Error('AI Annotate supports up to 30 photos in one Note. Nothing was sent.');
+ if(photos.some(p=>typeof p.src!=='string'||p.src.length>12e6))throw Error('A photo exceeds the supported size. Nothing was sent.');
+ const body={text,photos:photos.map(p=>({id:p.id,src:p.src}))};
+ if(photos.reduce((total,p)=>total+p.src.length,0)>32*1024*1024||new TextEncoder().encode(JSON.stringify(body)).byteLength>34*1024*1024)throw Error('This Note has too much photo data to compare together. Use fewer photos in this Note and try again. No photos were sent or changed.');
+ return body;
+}
+function noteAnnotationResults(result,photos){
+ const invalid=()=>{throw Error('The AI service returned invalid suggestions. No AI arrows were applied.');};
+ const keys=(v,allowed)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>allowed.includes(k));
+  if(!keys(result,['photos'])||!Array.isArray(result?.photos)||result.photos.length!==photos.length)invalid();
+ const expected=new Set(photos.map(p=>p.id)),rows=new Map();
+ for(const row of result.photos){
+  if(!keys(row,['id','status','reason','arrows'])||!expected.has(row.id)||rows.has(row.id)||!['located','unlocated'].includes(row.status)||typeof row.reason!=='string'||!row.reason.trim()||row.reason.length>1200||!Array.isArray(row.arrows)||row.arrows.length>3||(row.status==='unlocated'?row.arrows.length!==0:row.arrows.length===0))invalid();
+  for(const arrow of row.arrows)if(!keys(arrow,['x1','y1','x2','y2','label'])||!['x1','y1','x2','y2'].every(k=>Number.isFinite(arrow[k])&&arrow[k]>=0&&arrow[k]<=1)||Math.hypot(arrow.x2-arrow.x1,arrow.y2-arrow.y1)<.001||typeof arrow.label!=='string'||!arrow.label.trim()||arrow.label.length>160)invalid();
+  rows.set(row.id,row);
+ }
+ return photos.map(p=>rows.get(p.id));
+}
+async function annotateNote(){
+ const session=noteEditor;if(!session||session.annotationBusy||session.aiBusy||session.busy)return;
+ if(noteAnnotationRun(session)){noteHint('This Note has already been annotated. Use Clear AI arrows before running AI Annotate again.');updateNoteAIControls();return;}
+ // Take the lock before any await, including finishing an active voice recording.
+ session.annotationBusy=true;const controller=new AbortController();session.annotationController=controller;updateNoteAIControls();
+ try{
+  if(session.voice?.active&&!await finishNoteVoice(session))return;
+  if(noteEditor!==session||controller.signal.aborted)return;
+  endInlinePhoto(session);
+  const text=readWording($('#note-text')).text,photos=photoSnapshot(session);
+  if(!text.trim())throw Error('Describe the issue in this Note before using AI Annotate.');
+  if(text.length>100000)throw Error('AI Annotate supports notes up to 100,000 characters. Nothing was sent.');
+  if(!photos.length)throw Error('Add at least one photo to this Note before using AI Annotate.');
+  const request=noteAnnotationRequest(text,photos);
+  const runId=uid(),current=()=>!controller.signal.aborted&&!noteAnnotationRun(session)&&annotationSnapshotCurrent(session,text,photos);
+  noteHint('Preparing one AI pass for all photos in this Note…');
+  const cfg=await api('/api/settings');if(noteEditor!==session||controller.signal.aborted)return;
+  setNoteAnnotationDisclosure(session,cfg);
+  if(!cfg.hasKey||!cfg.model)throw Error('Configure your API key and a vision-capable model in AI & settings first. Nothing was sent.');
+  if(cfg.aiAnnotation!=='note-guided-v1')throw Error('Restart AI Anode for Mac to activate AI Annotate. Nothing was sent.');
+  if(!current()){noteHint('The Note or photos changed. Click AI Annotate again. Nothing was sent.');return;}
+  noteHint(`Matching the Note's issues across all ${photos.length} photos together…`);
+  const result=await api('/api/ai-annotate','POST',request,{signal:controller.signal});
+  if(!current()){if(noteEditor===session&&!controller.signal.aborted)noteHint('The Note or photos changed while AI was working. Your latest edits were kept; no AI arrows were applied.');return;}
+  const rows=noteAnnotationResults(result,photos),edits=[],summaries=[];
+  for(let index=0;index<photos.length;index++){
+   if(!current()){if(noteEditor===session)noteHint('The Note or photos changed. Your latest edits were kept; no AI arrows were applied.');return;}
+   const p=photos[index],row=rows[index];
+   summaries.push(`Photo ${index+1}: ${row.status==='located'?row.arrows.length+' suggested arrow'+(row.arrows.length===1?'':'s'):'Unable to locate'}. ${row.reason}`);
+   if(row.status==='located'){
+    const edit=await PhotoEditor.annotate(p.src,row.arrows,p.edit?.model,p.edit?.history,runId);
+    edits.push({photo:p.photo,edit:{...edit,originalSrc:p.edit?.originalSrc||p.photo.originalSrc||p.edit?.model?.src||p.src}});
+   }
+  }
+  if(!current()){if(noteEditor===session&&!controller.signal.aborted)noteHint('The Note or photos changed. Your latest edits were kept; no AI arrows were applied.');return;}
+  for(const item of edits)session.photoDrafts.set(item.photo,item.edit);
+  // Successful no-location results are also completed passes, so repeated clicks never send again.
+  session.draft.aiAnnotation={version:1,completed:true,runId,photoCount:photos.length};delete session.draft.aiAnnotationCleared;
+  if(edits.length)renderNotePhotos();
+  const results=$('#note-annotation-results');results.textContent=summaries.join('\n');results.hidden=false;
+  noteHint(edits.length?'One AI pass is complete. Review the arrows, then select '+(session.existing?'Update note':'Add note')+'. Use the square Clear AI arrows button before trying again.':'One AI pass is complete. No confident locations were found and no arrows were added. Use Clear AI arrows before trying again.');
+ }catch(error){if(noteEditor===session)noteHint(controller.signal.aborted?'AI Annotate cancelled. No suggestions were applied. The provider may have received photos already sent.':error.message);}
+ finally{session.annotationBusy=false;if(session.annotationController===controller)delete session.annotationController;if(noteEditor===session)updateNoteAIControls();}
+}
+async function clearNoteAIAnnotations(){
+ const session=noteEditor;if(!session||session.annotationClearing||session.aiBusy||session.busy)return;
+ if(session.annotationBusy){cancelNoteAnnotation();return;}
+ const run=noteAnnotationRun(session);if(!run)return;
+ endInlinePhoto(session);const photos=photoSnapshot(session),text=readWording($('#note-text')).text;
+ const unchanged=()=>noteEditor===session&&noteAnnotationRun(session)?.runId===run.runId&&annotationSnapshotCurrent(session,text,photos);
+ session.annotationClearing=true;session.annotationBusy=true;updateNoteAIControls();
+ try{
+  if(run.runId==='legacy-v0'){
+   if(!await confirmNote('These photos were annotated by an earlier version. Clear restores their retained pre-AI photos and removes photo edits made afterward. Your latest Note text and other photos stay.','Clear AI arrows'))return;
+   if(!unchanged()){if(noteEditor===session)noteHint('The Note or photos changed. Nothing was cleared.');return;}
+   for(const {photo} of photos){if(!photo.originalSrc||!photo.editModel)continue;photo.src=photo.originalSrc;delete photo.originalSrc;delete photo.editModel;delete photo.editHistory;delete photo.editor;session.photoDrafts.delete(photo);}
+  }else{
+   const cleaned=[];
+   for(const p of photos){
+    if(!unchanged()){if(noteEditor===session)noteHint('The Note or photos changed. Nothing was cleared.');return;}
+    const edit=p.edit;if(!edit?.model)continue;
+    const hasCurrent=edit.model.shapes.some(shape=>shape.aiRunId===run.runId),hasHistory=(edit.history||[]).some(m=>m.shapes.some(shape=>shape.aiRunId===run.runId));
+    if(hasCurrent||hasHistory)cleaned.push({photo:p.photo,edit:await PhotoEditor.clearAnnotation(p.src,edit.model,edit.history||[],run.runId)});
+   }
+   if(!unchanged()){if(noteEditor===session)noteHint('The Note or photos changed. Nothing was cleared.');return;}
+   for(const item of cleaned)setNotePhotoEdit(session,item.photo,item.edit);
+  }
+  delete session.draft.aiAnnotation;delete session.annotationUndo;
+  // Original preservation alone is legacy evidence; record that this modern pass was cleared.
+  session.draft.aiAnnotationCleared=true;
+  $('#note-annotation-results').hidden=true;renderNotePhotos();
+  noteHint('AI arrows cleared. Manual marks and your Note text are kept. AI Annotate is ready for another pass. Save the Note to keep this change.');
+ }catch(error){if(noteEditor===session)noteHint(error.message);}
+ finally{session.annotationBusy=false;session.annotationClearing=false;if(noteEditor===session)updateNoteAIControls();}
+}
+async function undoNoteAnnotations(){return clearNoteAIAnnotations();}
 async function openNoteLibrary(){await saveNow();route='fast-notes';currentId=null;render();}
 function openFastNote(id=null){
  if(libraryEditor)return;
@@ -506,7 +651,16 @@ document.addEventListener('change',ev=>{
  if(ev.target.id==='note-photo-file'){addNotePhotos([...ev.target.files]);ev.target.value='';}
 });
 document.addEventListener('click',async ev=>{
- const b=ev.target.closest('[data-note-action]');if(!b)return;
+ const b=ev.target.closest('[data-note-action]');
+ if(!b){
+  const surface=ev.target.closest('[data-note-photo-drag]');
+  if(surface&&!surface.classList.contains('photo-inline-active')&&noteEditor&&!noteEditor.busy&&!noteEditor.photoDrag){
+   const index=Number(surface.dataset.notePhotoDrag),photo=noteEditor.draft.photos[index],rect=surface.querySelector('img')?.getBoundingClientRect();
+   // Mount only editable marks, after a click rather than pointerdown, so photo drags still reorder.
+   if(photo&&notePhotoEdit(noteEditor,photo)?.model?.shapes?.length&&rect?.width&&rect.height)await editNotePhoto(index,'select',{x:(ev.clientX-rect.left)/rect.width,y:(ev.clientY-rect.top)/rect.height});
+  }
+  return;
+ }
  const a=b.dataset.noteAction;try{
   if(a==='maximize-window'){const p=noteWindowSettings();p.maximized=!p.maximized;layoutNoteWindow();rememberNoteWindow();}
   if(a==='toggle-note-bank'){const open=$('#note-dialog').classList.toggle('note-bank-open');b.setAttribute('aria-expanded',String(open));}
@@ -523,9 +677,13 @@ document.addEventListener('click',async ev=>{
    setWording('note-text',f);noteHint('Wording copied. Adjust it for this property, then save the note.');$('#note-dialog').classList.remove('note-bank-open');$('#note-dialog [data-note-action="toggle-note-bank"]').setAttribute('aria-expanded','false');focusWordingEnd('note-text');
   }
   if(a==='ai'){b.disabled=true;await reviseNote();}
+  if(a==='undo-ai')await undoNoteAI();
+  if(a==='ai-annotate')await annotateNote();
+  if(a==='clear-ai-annotate')await clearNoteAIAnnotations();
+  if(a==='cancel-ai-annotate')cancelNoteAnnotation();
+  if(a==='undo-ai-annotate')await undoNoteAnnotations();
   if(a==='voice')await toggleNoteVoice();
   if(a==='cancel-voice')noteEditor?.voice?.abort('Voice input cancelled. The recording was discarded.');
-  if(a==='undo-ai')await undoNoteAI();
   if(a==='library-close')await closeLibrary();
   if(a==='library-background'){libraryEditor.background=b.dataset.color;updateLibraryStyle();}
   if(a==='library-delete-card'){await deleteLibraryNote(b.dataset.id);}
@@ -533,13 +691,18 @@ document.addEventListener('click',async ev=>{
   if(a==='library-new'||a==='library-edit')openFastNote(a==='library-edit'?b.dataset.id:null);
   if(a==='library-save'){b.disabled=true;await saveLibraryNote();}
   if(a==='library-save-all'){b.disabled=true;await saveNow();toast('Fast notes saved.');}
- }catch(err){toast(err.message,true);}finally{if(b.isConnected&&!(a==='edit-photo'&&b.dataset.tool==='undo'))b.disabled=false;if(libraryEditor)updateLibraryStyle();}
+ }catch(err){toast(err.message,true);}finally{if(b.isConnected&&!(a==='edit-photo'&&b.dataset.tool==='undo'))b.disabled=false;if(libraryEditor)updateLibraryStyle();if(noteEditor&&['ai','undo-ai','ai-annotate','clear-ai-annotate','undo-ai-annotate','cancel-ai-annotate'].includes(a))updateNoteAIControls();}
 });
 $('#note-dialog').addEventListener('cancel',ev=>{ev.preventDefault();closeNote();});
-$('#note-dialog').addEventListener('close',()=>{if(!$('#note-dialog').open){noteEditor?.voice?.dispose();disposeWording('note-text');}});
+$('#note-dialog').addEventListener('close',()=>{if(!$('#note-dialog').open){noteEditor?.annotationController?.abort();noteEditor?.voice?.dispose();disposeWording('note-text');}});
 $('#library-dialog').addEventListener('close',()=>{if(!$('#library-dialog').open)disposeWording('library-note-text');});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)noteEditor?.voice?.abort('Voice input stopped because the app is no longer visible.');});
-window.addEventListener('pagehide',()=>{noteVoiceConsent?.enter(null);noteEditor?.voice?.dispose();});
+window.addEventListener('pagehide',()=>{noteVoiceConsent?.enter(null);noteEditor?.annotationController?.abort();noteEditor?.voice?.dispose();if(typeof ReportAI!=='undefined')ReportAI.cancel();});
+if(typeof ReportAI!=='undefined')ReportAI.onPreview=()=>{
+ if(route!=='editor')return;
+ const main=$('#main'),top=main.scrollTop,left=main.scrollLeft,x=window.scrollX,y=window.scrollY;
+ render();main.scrollTop=top;main.scrollLeft=left;window.scrollTo(x,y);
+};
 $('#library-dialog').addEventListener('cancel',ev=>{ev.preventDefault();closeLibrary();});
 $('#note-dialog').addEventListener('paste',ev=>{if($('#library-dialog').open||$('#dialog').open)return;const files=[...ev.clipboardData.items].filter(i=>i.kind==='file'&&i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(files.length){ev.preventDefault();addNotePhotos(files);}});
 // Internal photo drags reorder only; they must never enter the external-file import path.
@@ -561,4 +724,4 @@ $('#note-dialog').addEventListener('drop',ev=>{
 });
 $('#note-dialog').addEventListener('dragend',clearNotePhotoDrag);
 $('#note-dialog').addEventListener('keydown',ev=>{const surface=ev.target.closest('[data-note-photo-drag]');if(!surface||!ev.altKey||!['ArrowLeft','ArrowRight'].includes(ev.key))return;ev.preventDefault();const index=Number(surface.dataset.notePhotoDrag);reorderNotePhoto(index,index+(ev.key==='ArrowLeft'?-1:1));});
-window.addEventListener('beforeunload',ev=>{if(noteChanged()||libraryChanged()){ev.preventDefault();ev.returnValue='';}});
+window.addEventListener('beforeunload',ev=>{if(noteChanged()||libraryChanged()||noteEditor?.voice?.active){ev.preventDefault();ev.returnValue='';}});

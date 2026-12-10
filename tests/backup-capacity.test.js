@@ -23,7 +23,7 @@ test('frontend restore rejects oversized files before reading and strips file-on
 });
 
 test('a workspace at the 100 MiB state limit round-trips through backup, UI restore and restart; overflow never changes data',async()=>{
- const work=path.resolve('work'),dir=fs.mkdtempSync(path.join(work,'backup-capacity-regression-')),token='bd'.repeat(32),headers={'X-Solo-Token':token,'Content-Type':'application/json'};
+ const work=path.resolve('work'),dir=fs.mkdtempSync(path.join(work,'backup-capacity-regression-')),token='bd'.repeat(32),headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'};
  let app=createApp({dataDir:dir,port:0,sessionToken:token}),url=await app.start();
  try{
   const {state}=app.read();fillWorkspace(state);const expected=hash(state),saveBody=JSON.stringify({state,revision:0});assert.ok(Buffer.byteLength(saveBody)<Limits.MAX_REQUEST_BYTES);

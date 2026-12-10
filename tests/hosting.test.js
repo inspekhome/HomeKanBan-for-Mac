@@ -1,10 +1,11 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {DatabaseSync}=require('node:sqlite'),{randomBytes}=require('node:crypto');
 const {MemoryR2}=require('./helpers/memory-r2.cjs');
 const {createHosting,endpoint}=require('../app/hosting/service');
 const {packageReport,digest}=require('../app/hosting/package');
 const {reportHTML}=require('../app/report'),{seed}=require('../app/seed'),{createApp}=require('../app/server');
+fs.mkdirSync(path.resolve('work'),{recursive:true});
 const workerPromise=import('../app/hosting/worker.mjs').then(module=>module.default);
 const KEY='1'.repeat(64),ADDRESS='https://homekanban-test.example.workers.dev';
 const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aHHcAAAAASUVORK5CYII=';
@@ -210,7 +211,7 @@ test('failed initial upload remains recoverable even when remote status is missi
  }finally{l.db.close();}
 });
 test('hosting records persist across restart and local report removal, with recovery from the same cloud account',async()=>{
- const c=await cloud(),dir=fs.mkdtempSync(path.join(os.tmpdir(),'homekanban-hosting-test-')),filename=path.join(dir,'test.sqlite');
+ const c=await cloud(),dir=fs.mkdtempSync(path.resolve('work/ai-anode-hosting-test-')),filename=path.join(dir,'test.sqlite');
  let l=local(c,new DatabaseSync(filename));connect(l.hosting);const p=await l.hosting.publish('report-one',1);l.db.close();
  l=local(c,new DatabaseSync(filename));try{
   l.disk.state.reports=[];assert.equal(l.hosting.localState().publications[0].id,p.id);
@@ -219,9 +220,9 @@ test('hosting records persist across restart and local report removal, with reco
  }finally{l.db.close();fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('hosting API keeps credentials out of normal settings, reports and backups, and rejects cross-origin requests',async()=>{
- const c=await cloud(),dir=fs.mkdtempSync(path.join(os.tmpdir(),'homekanban-hosting-http-')),app=createApp({dataDir:dir,port:0,hostingFetch:c.fetchImpl});const url=await app.start();
+ const c=await cloud(),dir=fs.mkdtempSync(path.resolve('work/ai-anode-hosting-http-')),app=createApp({dataDir:dir,port:0,hostingFetch:c.fetchImpl});const url=await app.start();
  try{
-  const html=await (await fetch(url)).text(),token=html.match(/name="solo-token" content="([a-f0-9]+)"/)[1],headers={'X-Solo-Token':token,'Content-Type':'application/json'};
+  const html=await (await fetch(url)).text(),token=html.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1],headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'};
   assert.equal((await fetch(url+'/api/hosting')).status,401);
   assert.equal((await fetch(url+'/api/hosting/settings',{method:'PUT',headers:{...headers,Origin:'https://evil.invalid'},body:'{}'})).status,403);
   assert.equal((await fetch(url+'/api/hosting/settings',{method:'PUT',headers,body:JSON.stringify({endpoint:ADDRESS,key:KEY,enabled:false})})).status,200);
@@ -235,10 +236,10 @@ test('hosting API keeps credentials out of normal settings, reports and backups,
 });
 
 test('payment survives local save, backup restore and restart; the HTTP route requires authentication and current revision',async()=>{
- const c=await cloud(),dir=fs.mkdtempSync(path.join(os.tmpdir(),'homekanban-payment-http-'));
+ const c=await cloud(),dir=fs.mkdtempSync(path.resolve('work/ai-anode-payment-http-'));
  let app=createApp({dataDir:dir,port:0,hostingFetch:c.fetchImpl}),url=await app.start();
  try{
-  const token=(await(await fetch(url)).text()).match(/name="solo-token" content="([a-f0-9]+)"/)[1],headers={'X-Solo-Token':token,'Content-Type':'application/json'};
+  const token=(await(await fetch(url)).text()).match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1],headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'};
   const state=seed();state.reports=[{...report(),paymentStatus:'paid'}];
   const api=async(route,method='GET',body)=>fetch(url+route,{method,headers,body:body?JSON.stringify(body):undefined});
   let current=await(await api('/api/state')).json();

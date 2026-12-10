@@ -12,7 +12,7 @@ function fixture(){
 function client(state){
  const nodes=new Map(),opened=[],notices=[];
  function node(id){if(!nodes.has(id))nodes.set(id,{id,content:'test-token',addEventListener(){},focus(){this.focused=true;},scrollIntoView(){this.scrolled=true;},querySelector:s=>node(id+' '+s)});return nodes.get(id);}
- const c=vm.createContext({document:{querySelector:node,getElementById:id=>nodes.get(id),addEventListener(){}},window:{addEventListener(){}},fetch:()=>new Promise(()=>{}),setTimeout,clearTimeout,structuredClone});
+ const c=vm.createContext({PhotoEditor:require('../app/public/photo-editor'),crypto:require('node:crypto'),document:{querySelector:node,getElementById:id=>nodes.get(id),addEventListener(){}},window:{addEventListener(){}},fetch:()=>new Promise(()=>{}),setTimeout,clearTimeout,structuredClone});
  vm.runInContext(fs.readFileSync(path.resolve('app/public/app.js'),'utf8'),c);
  c.fixture=state;c.openNote=(...args)=>opened.push(args);c.toast=message=>notices.push(message);
  vm.runInContext("state=fixture;route='editor';currentId=fixture.reports[0].id;",c);
@@ -51,6 +51,6 @@ test('link text is escaped, old responses still display, and corrected reports h
 test('HTTP check returns compatible messages and stable IDs without changing report data',async()=>{
  const {state,r}=fixture(),dataDir=fs.mkdtempSync(path.resolve('work/completeness-api-')),app=createApp({dataDir,port:0});app.db.prepare('UPDATE documents SET json=? WHERE id=1').run(JSON.stringify(state));
  try{
-  const url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="solo-token" content="([a-f0-9]+)"/)[1],before=app.read();const response=await fetch(url+'/api/reports/'+r.id+'/check',{headers:{'X-Solo-Token':token}});assert.equal(response.status,200);const result=await response.json();assert.deepEqual(result.issues,issues(r));assert.deepEqual(result.issueDetails,issueDetails(r));assert.deepEqual(app.read(),before);
+  const url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1],before=app.read();const response=await fetch(url+'/api/reports/'+r.id+'/check',{headers:{'X-AI-Anode-Token':token}});assert.equal(response.status,200);const result=await response.json();assert.deepEqual(result.issues,issues(r));assert.deepEqual(result.issueDetails,issueDetails(r));assert.deepEqual(app.read(),before);
  }finally{await app.close();}
 });

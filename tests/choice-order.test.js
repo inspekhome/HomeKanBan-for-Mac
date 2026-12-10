@@ -42,7 +42,7 @@ test('saved choice order persists after restart and is inherited by new reports 
  const next=c.h.newReport();next.id='new-report';c.state.reports.push(next);const item=next.sections[0].items[0];same(item.options,c.h.item.options);assert.equal(item.selected.length,0);
  const html=reportHTML(next);assert.ok(html.indexOf('aria-label="Charlie: not selected"')<html.indexOf('aria-label="Alpha: not selected"'));
  const dir=fs.mkdtempSync(path.resolve('work/tests/choice-order-'));let app=createApp({dataDir:dir,port:0});
- try{const url=await app.start(),home=await(await fetch(url)).text(),headers={'X-Solo-Token':home.match(/name="solo-token" content="([a-f0-9]+)"/)[1],'Content-Type':'application/json'};
+ try{const url=await app.start(),home=await(await fetch(url)).text(),headers={'X-AI-Anode-Token':home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1],'Content-Type':'application/json'};
   const response=await fetch(url+'/api/state',{method:'PUT',headers,body:JSON.stringify({revision:0,state:c.state})});assert.equal(response.status,200);await app.close();app=createApp({dataDir:dir,port:0});await app.start();
   const restored=app.read().state;same(restored.templates[0].sections[0].items[0].options,c.h.item.options);same(restored.reports[0],old);same(restored.reports[1].sections[0].items[0].choiceTypes,item.choiceTypes);
  }finally{await app.close();}

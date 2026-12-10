@@ -6,8 +6,8 @@ const nativeFetch=globalThis.fetch;
 const previousDefault='Rewrite the entire note in clear, concise, professional English. Correct spelling and grammar. Preserve all observations, locations, measurements, uncertainties, limitations, and recommendations. Translate non-English text into English. Do not add facts or conclusions.';
 async function fixture(t,dataDir=fs.mkdtempSync(path.resolve('work/ai-instructions-test-'))){
  const secretProtector=testSecretProtector(),app=createApp({dataDir,port:0,secretProtector}),url=await app.start();t.after(()=>app.close());
- const home=await(await nativeFetch(url)).text(),token=home.match(/name="solo-token" content="([a-f0-9]+)"/)[1];
- const request=async(route,method='GET',body)=>{const response=await nativeFetch(url+route,{method,headers:{'X-Solo-Token':token,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:response.status,data:await response.json()};};
+ const home=await(await nativeFetch(url)).text(),token=home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1];
+ const request=async(route,method='GET',body)=>{const response=await nativeFetch(url+route,{method,headers:{'X-AI-Anode-Token':token,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:response.status,data:await response.json()};};
  return {app,request,dataDir,secretProtector};
 }
 test('blank instructions use the editable default; invalid or excessive instructions are rejected',()=>{

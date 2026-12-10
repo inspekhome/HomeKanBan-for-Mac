@@ -1,11 +1,11 @@
 'use strict';
 const $=s=>document.querySelector(s), uid=()=>crypto.randomUUID(), clone=x=>structuredClone(x);
 const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const token=$('meta[name=solo-token]').content;
+const token=$('meta[name=ai-anode-token]').content;
 let supportedTextColors=['#243746','#b42318','#245c99','#226b43','#743a91','#9a4b08'];
-let appPhase='open';
+let appPhase='open',restoring=false;
 let state,revision,categories,ratings,dataDir,route='reports',currentId=null,sectionId=null,dirty=0,saved=0,saveTimer,inFlight=null,photoTarget=null,aiTarget=null,search='';
-async function api(url,method='GET',data,options={}){if(appPhase==='closed')throw Error('HomeKanban is closed. Reopen it from your desktop.');if(url==='/api/state'&&method==='PUT')Wording.validateFastNotes(data?.state?.noteLibrary);if(url==='/api/restore'&&method==='POST')Wording.validateFastNotes(data?.backup?.state?.noteLibrary);const r=await fetch(url,{method,headers:{'X-Solo-Token':token,...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined,...options});if(!r.ok){let body;try{body=await r.json();}catch{}throw Error(body?.error||`Request failed (${r.status})`);}return r.headers.get('content-type')?.includes('application/json')?r.json():r;}
+async function api(url,method='GET',data,options={}){if(appPhase==='closed')throw Error('AI Anode for Mac is closed. Reopen it from your desktop.');if(url==='/api/state'&&method==='PUT')Wording.validateFastNotes(data?.state?.noteLibrary);if(url==='/api/restore'&&method==='POST')Wording.validateFastNotes(data?.backup?.state?.noteLibrary);const r=await fetch(url,{method,headers:{'X-AI-Anode-Token':token,...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined,...options});if(!r.ok){let body;try{body=await r.json();}catch{}throw Error(body?.error||`Request failed (${r.status})`);}return r.headers.get('content-type')?.includes('application/json')?r.json():r;}
 function toast(message,error=false){const t=$('#toast');t.textContent=message;t.style.background=error?'#913f36':'#234f73';t.style.display='block';clearTimeout(t.timer);t.timer=setTimeout(()=>t.style.display='none',6000);}
 function status(text,error=false){$('#save-status').textContent=text;$('#save-status').classList.toggle('error',error);}
 function changed(){if(appPhase==='closed')return;dirty++;if(route==='editor'){const r=report();r.status='draft';r.updated=new Date().toISOString();const review=$('#review-results');if(review)review.hidden=true;}status('Unsaved changes');clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveNow().catch(err=>toast(err.message,true)),700);}
@@ -16,7 +16,7 @@ async function saveNow(){if(appPhase==='closed')return;clearTimeout(saveTimer);i
 async function commitWorkspaceEdit(applyEdit){
  clearTimeout(saveTimer);
  while(inFlight)await inFlight;
- if(appPhase!=='open')throw Error('HomeKanban is closing. Reopen it from your desktop.');
+ if(appPhase!=='open')throw Error('AI Anode for Mac is closing. Reopen it from your desktop.');
  flushReportPhotoEdits();
  const draft=clone(state),generation=dirty;applyEdit(draft);
  inFlight=(async()=>{
@@ -26,7 +26,7 @@ async function commitWorkspaceEdit(applyEdit){
  })().catch(err=>{status('Save failed · Please retry',true);throw err;}).finally(()=>{inFlight=null;});
  return inFlight;
 }
-window.addEventListener('beforeunload',ev=>{if(dirty>saved||inFlight){ev.preventDefault();ev.returnValue='';}});
+window.addEventListener('beforeunload',ev=>{if(restoring||dirty>saved||inFlight||(typeof ReportAI!=='undefined'&&(ReportAI.anyPending||ReportAI.busy))){ev.preventDefault();ev.returnValue='';}});
 const field=(label,key,value,{type='text',full=false,scope='report',textarea=false}={})=>`<label class="field ${full?'full':''}"><span>${e(label)}</span>${textarea?`<textarea id="${e(scope)}-field-${e(key)}" data-field="${e(key)}" data-scope="${scope}">${e(value)}</textarea>`:`<input id="${e(scope)}-field-${e(key)}" type="${type}" data-field="${e(key)}" data-scope="${scope}" value="${e(value)}">`}</label>`;
 const head=(label,title,sub,actions='')=>`<div class="page-head${['templates','fast-notes','profile','settings'].includes(route)?' workspace-heading':''}" data-view="${route}"><div><div class="eyebrow">${label}</div><h1>${title}</h1><p class="sub">${sub}</p></div><div class="actions">${actions}</div></div>`;
 const action=(name,label,extra='',cls='')=>`<button data-action="${name}" ${extra} class="${cls}">${label}</button>`;
@@ -81,6 +81,7 @@ function render(){
  $('#breadcrumb').textContent=({reports:'Reports','fast-notes':'Fast notes',templates:'Templates',profile:'User info',settings:'AI & settings',editor:'Report editor', 'template-editor':'Template editor'})[route];renderAvatar();
  const views={reports:renderReports,'fast-notes':renderFastNotes,templates:renderTemplates,profile:renderProfile,settings:renderSettings,editor:renderEditor,'template-editor':renderTemplate};
  $('#main').innerHTML=views[route]();$('#main').classList.toggle('report-editor',route==='editor');$('#main').classList.toggle('reports-page',route==='reports');const backupButton=$('#workspace-backup');if(backupButton)backupButton.hidden=route!=='reports';const workspacePath=$('#workspace-path');if(workspacePath){workspacePath.textContent=dataDir||'Local data';workspacePath.title=dataDir||'';}if(route==='settings'){loadSettings();loadVoiceSettings();}
+ if(typeof ReportAI!=='undefined')ReportAI.refresh();
  if(route==='template-editor'){const record=template();mountWording('template-field-scope',value=>{Wording.assignScope(record,value);changed();});}
 }
 function isSystemTemplate(t){return !!t&&(t.isSystem===true||String(t.name||'').trim().toLowerCase()==='system template');}
@@ -125,7 +126,7 @@ function initializeReportCreationDates(workspace){
 function renderReports(){const dashboard=typeof ReportDashboard==='undefined'?null:ReportDashboard,hosting=typeof Hosting==='undefined'?null:Hosting;const matching=(dashboard?dashboard.filtered(state.reports,search,hosting):state.reports.filter(r=>(r.address+' '+r.client).toLowerCase().includes(search.toLowerCase()))).sort((a,b)=>reportCreationTime(b)-reportCreationTime(a));const pageInfo=dashboard?dashboard.paginate(matching):null,reports=pageInfo?pageInfo.reports:matching;return renderReportOverview()+(!state.profile.name?`<div class="welcome"><div><h2>Your independent inspection workspace</h2><p>Add your inspector details, choose a template, and start your first report.</p><div class="actions" style="margin-top:16px">${action('go-profile','Set up your profile')}${action('demo','Create demo report','','quiet')}</div></div><div class="welcome-mark">⌂</div></div>`:'')+`<div class="card report-library"><div class="card-title library-heading"><div class="library-title"><h2>Report library <span>· ${matching.length===state.reports.length?state.reports.length:matching.length+' of '+state.reports.length} reports</span></h2>${dashboard?dashboard.filterChip():''}</div><div class="library-header-actions"><input class="search" id="report-search" aria-label="Search property or client" placeholder="Search property or client…" value="${e(search)}">${action('new-report','＋ Create report','type="button"','primary')}</div></div>${reports.length?`<div class="table-wrap library-table-wrap"><table class="table library-table"><colgroup><col class="property-col"><col class="client-col"><col class="date-col"><col class="status-col"><col class="actions-col"></colgroup><thead><tr><th>${dashboard?dashboard.icon('home'):''}PROPERTY</th><th>${dashboard?dashboard.icon('person'):''}CLIENT</th><th>${dashboard?dashboard.icon('calendar'):''}DATE</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>${reports.map(r=>`<tr data-report-id="${r.id}"><td data-label="Property"><b class="address">${e(r.address||'Address not entered')}</b><span class="muted tiny">${r.isDemo?'Demo · ':''}${r.sections.length} sections · ${r.findings.length} ${r.findings.length===1?'finding':'findings'}</span></td><td data-label="Client">${e(r.client||'Not entered')}</td><td data-label="Date">${e(r.date)}</td><td data-label="Status"><span class="badge ${r.status==='final'?'final':''}">${r.status==='final'?'Finalized':'In progress'}</span><div class="progress"><div style="width:${progress(r)}%"></div></div><span class="tiny muted">${progress(r)}%</span></td><td class="library-actions-cell"><div class="actions library-actions" role="group" aria-label="Actions for ${e(r.address||'this report')}"><div class="library-actions-row">${action('open-report','Open',`data-id="${r.id}"`,'small')}${action('preview','PDF Preview',`data-id="${r.id}" title="Open the printable report preview"`,'small')}${action('pdf','Export PDF',`data-id="${r.id}" title="Download this report as a PDF"`,'small')}</div><div class="library-actions-row">${typeof Hosting==='undefined'?(typeof WebPublishing==='undefined'?'':WebPublishing.button(r.id)):Hosting.button(r.id)}${paymentButton(r)}${action('delete-report','Delete',`data-id="${r.id}"`,'small quiet danger')}</div></div>${typeof Hosting==='undefined'?'':Hosting.info(r.id)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><div class="empty-icon">▤</div><h2>${state.reports.length?'No matching reports':'Your first report starts here'}</h2><p>${state.reports.length?'Try another search or clear the current filter.':'Start with a reusable template. Complete the checklist, add findings and photos, then export a PDF or web report.'}</p>${state.reports.length?'':action('new-report','＋ Create report','','primary')}</div>`}${pageInfo?dashboard.pagination(pageInfo):''}</div><p class="help library-footer-note">PDF Preview and Export PDF work locally. Set up your own Cloudflare connection in AI &amp; settings. Slide right to publish a saved snapshot; slide left to terminate.</p><p class="help library-footer-note">Saved locally. No online sign-in required. Keep a regular backup on a separate drive.</p>`;}
 function renderTemplates(){return head('YOUR INSPECTION SYSTEM','Your experience, built into every inspection.','Customize your scope, limitations, sections, and components. Template changes apply to new reports.')+`<div class="grid">${state.templates.map(t=>`<div class="card template-card"><div class="template-art">▦ &nbsp; ${t.sections.length.toString().padStart(2,'0')}</div><h2>${e(t.name)}</h2><p class="help">${t.sections.length} sections · ${t.sections.reduce((n,s)=>n+s.items.length,0)} components<br>Reusable template · Fully editable</p><div class="actions">${action('open-template','Edit template',`data-id="${t.id}"`,'primary')}${action('duplicate-template','Duplicate',`data-id="${t.id}"`)}${isSystemTemplate(t)?'':action('delete-template','Delete',`data-id="${t.id}"`,'quiet danger')}</div></div>`).join('')}</div><div class="callout">Templates provide your scope, limitations, report notice, and checklist structure. Inspection statuses and findings start blank for each property.</div>`;}
 function renderProfile(){const p=state.profile;return head('ONE INSPECTOR · ONE WORKSPACE','Your name. Your business. Your report.','One inspector profile for your independent business.',action('save','Save profile','','primary'))+`<div class="card"><div class="card-title"><h2>Inspector & business details</h2></div><div class="grid">${field('Inspector name','name',p.name,{scope:'profile'})}${field('Business name','business',p.business,{scope:'profile'})}${field('License number','license',p.license,{scope:'profile'})}${field('Email','email',p.email,{scope:'profile',type:'email'})}${field('Phone','phone',p.phone,{scope:'profile'})}${field('Website','website',p.website,{scope:'profile'})}${field('Business address','address',p.address,{scope:'profile',full:true})}</div></div><div class="card"><div class="card-title"><h2>Report logo</h2></div>${p.logo?`<img class="logo-preview" src="${e(p.logo)}" alt="Business logo">`:''}<div class="actions">${action('upload-logo','Choose logo')}${action('remove-logo','Remove logo','','quiet')}</div><p class="help">JPG, PNG, and WebP supported. Each report keeps a snapshot of your profile at creation. Update an existing report explicitly when needed.</p></div>`+renderSystemThemes();}
-function renderSettings(){return head('WRITING ASSISTANT','Your judgment. A little help with the words.','Connect only when you send a note. Review every draft before adding it to your report.')+`<div class="callout">AI Revise sends all text in the current note to your AI provider to improve spelling, grammar, and clarity. Separate contact fields, photos, and other notes are not sent. API charges may apply. Review the revised wording before saving.</div><div class="card"><div class="card-title api-settings-heading"><h2>AI provider · OpenAI-compatible</h2><div class="api-key-status" id="key-status" role="status" aria-live="polite">Checking saved key…</div></div><div class="grid"><label class="field full"><span>Full HTTPS endpoint</span><input id="api-endpoint" placeholder="https://api.openai.com/v1/chat/completions"></label><label class="field"><span>Model ID</span><input id="api-model" placeholder="Enter a model ID supported by your provider"></label><label class="field"><span>API key · Leave blank to keep the saved key</span><input id="api-key" aria-describedby="key-status" type="password" autocomplete="new-password" placeholder="Encrypted locally for your account on this computer"></label></div><div class="actions" style="margin-top:22px">${action('save-api','Save API settings','','primary')}${action('clear-key','Remove saved key','','quiet danger')}</div><p class="help">Uses the Chat Completions protocol. Your key is encrypted for your account on this computer and excluded from reports and backups. Enter a new key when changing providers.</p></div><div class="card" aria-labelledby="ai-instructions-title"><div class="card-title"><h2 id="ai-instructions-title">AI Instructions</h2>${action('save-ai-instructions','Save','disabled aria-label="Save AI instructions"','primary')}</div><p class="help">Edit the instructions to match your inspection writing standards, then click Save. Your instructions stay saved on this computer and are used by every AI Revise in all reports.</p><label class="field full"><span>Your instructions for AI Revise</span><textarea id="ai-instructions" rows="6" maxlength="10000" aria-describedby="ai-instructions-help ai-instructions-status" placeholder="Loading your instructions…" disabled></textarea></label><p class="help" id="ai-instructions-help">Write in English or Chinese. Examples: “Keep the wording concise and correct spelling and grammar.” or “Use more than 50 English words, with clear, precise wording.” AI is instructed to preserve inspection facts and meaning, including when meeting a length target. Leave blank to restore the default instructions.</p><p class="help" id="ai-instructions-status" role="status">Loading…</p></div><div class="card" aria-labelledby="voice-settings-title"><div class="card-title api-settings-heading"><h2 id="voice-settings-title">Voice Input · OpenAI</h2><div class="api-key-status" id="voice-key-status" role="status" aria-live="polite">Checking saved key…</div></div><p class="help">Speak in English, Chinese, Korean, or another supported language. Click Stop to transcribe into the note. Languages are detected automatically. AI Revise can then polish or translate the text using your saved instructions.</p><label class="field"><span>OpenAI API key for Voice Input</span><input id="voice-api-key" aria-describedby="voice-key-status" type="password" autocomplete="new-password" placeholder="Paste your OpenAI API key; leave blank to keep the saved key" disabled></label><div class="actions" style="margin-top:16px">${action('save-voice-key','Save voice key','disabled','primary')}${action('clear-voice-key','Remove voice key','disabled','quiet danger')}</div><p class="help" id="voice-settings-status" role="status">Loading voice settings…</p><p class="help">Voice Input sends only your recording to OpenAI. A separate API charge applies. HomeKanban does not save audio files. This key is encrypted for your account on this computer, excluded from backups, and managed separately from AI Revise.</p></div><div class="card"><div class="card-title"><h2>Local data & backups</h2></div><p class="help code">${e(dataDir)}</p><div class="actions">${action('save','Save now')}${action('backup','Export backup')}${action('restore','Restore backup')}</div><p class="help">Backups include your profile, templates, reports, and photos, but no API key. A recovery snapshot is retained before every save. Snapshots are not automatically removed in this version.</p></div>${typeof Hosting==='undefined'?'<div class="card"><h2>Publish a web report</h2><p class="help">The optional hosting module is unavailable.</p></div>':Hosting.settings()}`;}
+function renderSettings(){return head('WRITING ASSISTANT','Your judgment. A little help with the words.','AI Anode for Mac uses a separate workspace. Review suggested wording and photo marks before saving.')+`<div class="callout">AI Revise sends only the current note text for wording changes. AI Annotate sends the current note text and its photos to locate only the issues you described. Separate contact fields and other notes are not sent. Use a model that accepts image inputs. API charges may apply. Review every suggested arrow before saving; unclear photos can return no location.</div><div class="card"><div class="card-title api-settings-heading"><h2>AI provider · OpenAI-compatible</h2><div class="api-key-status" id="key-status" role="status" aria-live="polite">Checking saved key…</div></div><div class="grid"><label class="field full"><span>Full HTTPS endpoint</span><input id="api-endpoint" placeholder="https://api.openai.com/v1/chat/completions"></label><label class="field"><span>Model ID</span><input id="api-model" placeholder="Enter an image-capable model ID supported by your provider"></label><label class="field"><span>API key · Leave blank to keep the saved key</span><input id="api-key" aria-describedby="key-status" type="password" autocomplete="new-password" placeholder="Encrypted locally for your account on this Mac using Keychain"></label></div><div class="actions" style="margin-top:22px">${action('save-api','Save API settings','','primary')}${action('clear-key','Remove saved key','','quiet danger')}</div><p class="help">Uses the Chat Completions protocol. Your key is encrypted for your account on this Mac using Keychain and excluded from reports and backups. Enter a new key when changing providers.</p></div><div class="card" aria-labelledby="ai-instructions-title"><div class="card-title"><h2 id="ai-instructions-title">AI Instructions</h2>${action('save-ai-instructions','Save','disabled aria-label="Save AI instructions"','primary')}</div><p class="help">Edit the instructions to match your inspection writing standards, then click Save. Your instructions stay saved on this computer and are used by every AI Revise in all reports.</p><label class="field full"><span>Your instructions for AI Revise</span><textarea id="ai-instructions" rows="6" maxlength="10000" aria-describedby="ai-instructions-help ai-instructions-status" placeholder="Loading your instructions…" disabled></textarea></label><p class="help" id="ai-instructions-help">Write in English or Chinese. Examples: “Keep the wording concise and correct spelling and grammar.” or “Use more than 50 English words, with clear, precise wording.” AI is instructed to preserve inspection facts and meaning, including when meeting a length target. Leave blank to restore the default instructions.</p><p class="help" id="ai-instructions-status" role="status">Loading…</p></div><div class="card" aria-labelledby="voice-settings-title"><div class="card-title api-settings-heading"><h2 id="voice-settings-title">Voice Input · OpenAI</h2><div class="api-key-status" id="voice-key-status" role="status" aria-live="polite">Checking saved key…</div></div><p class="help">Speak in English, Chinese, Korean, or another supported language. Click Stop to transcribe into the note. Languages are detected automatically. AI Revise can then polish or translate the text using your saved instructions.</p><label class="field"><span>OpenAI API key for Voice Input</span><input id="voice-api-key" aria-describedby="voice-key-status" type="password" autocomplete="new-password" placeholder="Paste your OpenAI API key; leave blank to keep the saved key" disabled></label><div class="actions" style="margin-top:16px">${action('save-voice-key','Save voice key','disabled','primary')}${action('clear-voice-key','Remove voice key','disabled','quiet danger')}</div><p class="help" id="voice-settings-status" role="status">Loading voice settings…</p><p class="help">Voice Input sends only your recording to OpenAI. A separate API charge applies. AI Anode for Mac does not save audio files. This key is encrypted for your account on this Mac using Keychain, excluded from backups, and managed separately from AI Revise.</p></div><div class="card"><div class="card-title"><h2>Local data & backups</h2></div><p class="help code">${e(dataDir)}</p><div class="actions">${action('save','Save now')}${action('backup','Export backup')}${action('restore','Restore backup')}</div><p class="help">Backups include your profile, templates, reports, and photos, but no API key. A recovery snapshot is retained before every save. Snapshots are not automatically removed in this version.</p></div>${typeof Hosting==='undefined'?'<div class="card"><h2>Publish a web report</h2><p class="help">The optional hosting module is unavailable.</p></div>':Hosting.settings()}`;}
 function showKeyStatus(selector,hasKey){
  const badge=$(selector);if(!badge)return;
  badge.className='api-key-status '+(hasKey===true?'is-saved':hasKey===false?'is-missing':'is-unknown');
@@ -138,9 +139,9 @@ async function loadSettings(){
  try{
   const s=await api('/api/settings');if(route!=='settings'||$('#ai-instructions')!==box)return;
   $('#api-endpoint').value=s.endpoint;$('#api-model').value=s.model;showKeyStatus('#key-status',s.hasKey);
-  const supported=s.aiRevision==='polish-v2';box.disabled=!supported;box.value=s.instructions||'';box.placeholder=supported?'Enter your instructions for every AI revision.':'Restart HomeKanban to activate AI Instructions.';
+  const supported=s.aiRevision==='polish-v2';box.disabled=!supported;box.value=s.instructions||'';box.placeholder=supported?'Enter your instructions for every AI revision.':'Restart AI Anode for Mac to activate AI Instructions.';
   $('[data-action="save-ai-instructions"]').disabled=!supported;
-  $('#ai-instructions-status').textContent=supported?'Saved instructions are used automatically each time you click AI Revise.':'Save your work, then exit and reopen HomeKanban to activate AI Instructions.';
+  $('#ai-instructions-status').textContent=supported?'Saved instructions are used automatically each time you click AI Revise.':'Save your work, then exit and reopen AI Anode for Mac to activate AI Instructions.';
  }catch(err){if(route==='settings'&&$('#ai-instructions')===box){showKeyStatus('#key-status',null);$('#ai-instructions-status').textContent='Unable to load instructions. Reopen AI & settings to try again.';}toast(err.message,true);}
 }
 async function saveAIInstructions(){
@@ -161,7 +162,7 @@ async function loadVoiceSettings(){
   box.disabled=false;$('[data-action="save-voice-key"]').disabled=false;$('[data-action="clear-voice-key"]').disabled=!cfg.hasKey;
   showKeyStatus('#voice-key-status',cfg.hasKey);
   $('#voice-settings-status').textContent=cfg.hasKey?'Ready. Use Voice input in New Note or Edit Note.':'Add your OpenAI API key to enable multilingual voice input. You can use the same OpenAI key as AI Revise.';
- }catch(error){if(route==='settings'&&$('#voice-api-key')===box){showKeyStatus('#voice-key-status',null);$('#voice-settings-status').textContent='Voice settings are unavailable. Save your work and restart HomeKanban after updating.';}}
+ }catch(error){if(route==='settings'&&$('#voice-api-key')===box){showKeyStatus('#voice-key-status',null);$('#voice-settings-status').textContent='Voice settings are unavailable. Save your work and restart AI Anode for Mac after updating.';}}
 }
 async function saveVoiceKey(clearKey=false){
  const box=$('#voice-api-key');if(!clearKey&&!box.value.trim())throw Error('Enter your OpenAI API key first.');
@@ -198,7 +199,7 @@ async function copyReportField(key){
  const label=reportCopyLabels[key],text=document.getElementById('report-field-'+key)?.value??report()[key]??'';
  if(!text.trim()){toast('No '+label.toLowerCase()+' to copy yet.');return;}
  try{await navigator.clipboard.writeText(text);toast(label+' copied.');return;}catch{}
- modal(`<h2>Copy ${e(label.toLowerCase())}</h2><p class="help">Automatic copying is unavailable in this browser. Press Ctrl+C (Command+C on Mac) to copy the selected text, then close this window.</p><textarea id="report-field-copy-text" class="summary-copy-text" aria-label="${e(label)} to copy" readonly>${e(text)}</textarea><div class="actions">${action('close-dialog','Close')}</div>`);
+ modal(`<h2>Copy ${e(label.toLowerCase())}</h2><p class="help">Automatic copying is unavailable in this browser. Press Command+C (Ctrl+C on Windows) to copy the selected text, then close this window.</p><textarea id="report-field-copy-text" class="summary-copy-text" aria-label="${e(label)} to copy" readonly>${e(text)}</textarea><div class="actions">${action('close-dialog','Close')}</div>`);
  $('#report-field-copy-text').focus({preventScroll:true});$('#report-field-copy-text').select();
 }
 async function copySummary(){
@@ -207,7 +208,7 @@ async function copySummary(){
  if(!text){toast('No summary text to copy yet.');return;}
  try{await navigator.clipboard.writeText(text);toast('Summary text copied.');return;}catch{}
  // Keep a user-controlled copy fallback when clipboard permission is unavailable.
- modal(`<h2>Copy summary text</h2><p class="help">Automatic copying is unavailable in this browser. The text is selected below. Press Ctrl+C (Command+C on Mac) to copy, then close this window.</p><textarea id="summary-copy-text" class="summary-copy-text" aria-label="Summary text to copy" readonly>${e(text)}</textarea><div class="actions">${action('close-dialog','Close')}</div>`);
+ modal(`<h2>Copy summary text</h2><p class="help">Automatic copying is unavailable in this browser. The text is selected below. Press Command+C (Ctrl+C on Windows) to copy, then close this window.</p><textarea id="summary-copy-text" class="summary-copy-text" aria-label="Summary text to copy" readonly>${e(text)}</textarea><div class="actions">${action('close-dialog','Close')}</div>`);
  $('#summary-copy-text').focus({preventScroll:true});$('#summary-copy-text').select();
 }
 function renderTextSummary(r){
@@ -224,8 +225,9 @@ function renderNoteActions(f,number,origin=''){
  return `<div class="photo-note-actions" role="group" aria-label="Actions for note ${e(number)}">${action('edit-note','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 3 5 5-12 12-6 1 1-6L16 3Z"/><path d="m13 6 5 5"/></svg>',`type="button" data-id="${e(f.id)}" ${origin?`data-origin="${e(origin)}"`:""} title="Edit note" aria-label="Edit note"`,'photo-note-icon')}${action('remove-finding','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>',`type="button" data-id="${e(f.id)}" title="Delete note" aria-label="Delete note"`,'photo-note-icon danger')}</div>`;
 }
 function renderReportPhoto(f,ph,index){
- const label=`Edit photo ${index+1}`,imageIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></svg>';
- return `<figure class="report-photo" data-photo-finding="${e(f.id)}" data-photo-index="${index}"><div class="report-photo-frame"><div class="report-photo-surface"><img loading="lazy" src="${e(ph.src)}" alt="${e(ph.caption||'Inspection photograph')}"></div><button type="button" class="report-photo-edit" data-report-photo="open" title="${label}" aria-label="${label}" aria-expanded="false">${imageIcon}</button></div><div class="report-photo-controls" hidden></div>${ph.caption?`<figcaption>${e(ph.caption)}</figcaption>`:''}</figure>`;
+ if(typeof ReportAI!=='undefined')ph=ReportAI.finding(f).photos[index]||ph;
+ const label=`Edit photo ${index+1}`,undoLabel=`Undo photo ${index+1} edit`,imageIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></svg>';
+ return `<figure class="report-photo" data-photo-finding="${e(f.id)}" data-photo-index="${index}"><div class="report-photo-frame"><div class="report-photo-surface"><img loading="lazy" src="${e(ph.src)}" alt="${e(ph.caption||'Inspection photograph')}"></div><button type="button" class="report-photo-edit report-photo-undo" data-report-photo="quick-undo" title="Undo" aria-label="${undoLabel}" ${PhotoEditor.canUndo(ph.editModel||ph.editor?.model,ph.editHistory||ph.editor?.history)?'':'disabled'}>${PhotoEditor.icon('undo')}</button><button type="button" class="report-photo-edit" data-report-photo="open" title="${label}" aria-label="${label}" aria-expanded="false">${imageIcon}</button></div><div class="report-photo-controls" hidden></div>${ph.caption?`<figcaption>${e(ph.caption)}</figcaption>`:''}</figure>`;
 }
 function renderPhotoSummary(r){
  const findings=summaryFindings(r);
@@ -384,7 +386,7 @@ function renderSystemChecks(r){
 function renderReportTools(){
  const svg=paths=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
  const tool=(name,label,paths,primary=false)=>action(name,svg(paths),`type="button" aria-label="${e(label)}" data-tooltip="${e(label)}"`,'report-tool'+(primary?' primary':''));
- return `<div class="report-tools" role="group" aria-label="Report actions">${tool('save','Save now','<path d="M4 3h13l4 4v14H3V3h1Z"/><path d="M7 3v6h9V3M7 21v-8h10v8M13 5v2"/>',true)}${tool('finalize','Mark finalized','<path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6l8-4Z"/><path d="m8 12 3 3 5-6"/>')}<a class="report-tool" href="#text-summary-title" aria-label="Summary" data-tooltip="Summary">${svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10l1.5 1.5L12 9M8 16l1.5 1.5L12 15M15 10h1M15 16h1"/>')}</a>${tool('summary-note','Add note','<path d="M14 3H5v18h14V8l-5-5Z"/><path d="M14 3v5h5M8 14h8M12 10v8"/>',true)}</div>`;
+ return `<span id="report-ai-progress" class="visually-hidden" role="status" aria-live="polite"></span><div class="report-tools" role="group" aria-label="Report actions">${tool('save','Save now','<path d="M4 3h13l4 4v14H3V3h1Z"/><path d="M7 3v6h9V3M7 21v-8h10v8M13 5v2"/>',true)}${tool('finalize','Mark finalized','<path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6l8-4Z"/><path d="m8 12 3 3 5-6"/>')}<a class="report-tool" href="#text-summary-title" aria-label="Summary" data-tooltip="Summary">${svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10l1.5 1.5L12 9M8 16l1.5 1.5L12 15M15 10h1M15 16h1"/>')}</a>${tool('report-ai','AI annotate report · Internet and API fees apply','<rect x="3" y="5" width="15" height="15" rx="2"/><path d="m6 16 4-5 3 3 3-2M19 1v6M16 4h6"/>')}${tool('summary-note','Add note','<path d="M14 3H5v18h14V8l-5-5Z"/><path d="M14 3v5h5M8 14h8M12 10v8"/>',true)}</div>`;
 }
 function renderEditor(){
  const r=report();if(!r){route='reports';return renderReports();}
@@ -392,7 +394,7 @@ function renderEditor(){
  <section id="review-results" class="card review-results" aria-label="Report completeness" tabindex="-1" hidden><h2>Completeness check</h2><div id="issues" aria-live="polite"></div></section>
  <div class="report-jump-links" role="navigation" aria-label="Jump within report"><span class="help">On this page:</span><a href="#property-details">Property details</a><a href="#findings-photos">Findings & photos</a><a href="#system-checks">System Checks</a></div>
  <section id="property-details" class="report-block" tabindex="-1"><div class="card"><div class="card-title"><h2>Property details</h2><span class="badge ${r.status==='final'?'final':''}">${r.status==='final'?'Finalized':'In progress'}</span></div><div class="grid">${reportContactField('Property address','address',r.address,{full:true})}${reportContactField('Client name','client',r.client)}${field('Inspection date','date',r.date,{type:'date'})}${reportContactField('Client email','email',r.email,{type:'email'})}${field('Client phone','phone',r.phone)}${reportContactField('Inspection time','time',r.time,{copy:false})}${field('Weather','weather',r.weather)}${field('Additional notes','notes',r.notes,{textarea:true,full:true})}${scopeMarkup(r,'report')}${field('Report notice','notice',r.notice,{textarea:true,full:true})}</div></div><div class="card" id="report-inspector" tabindex="-1"><div class="card-title"><h2>Inspector profile for this report</h2>${action('refresh-profile','Update from current profile','','small')}</div><p class="help">${e(r.inspector.name||'Inspector name needed')} · ${e(r.inspector.business)} · ${e(r.inspector.license)}<br>${e(r.inspector.email)} · ${e(r.inspector.phone)}</p><label class="help"><input type="checkbox" data-field="includeContact" data-scope="report" ${r.includeContact?'checked':''}> Include client email and phone in PDF and web exports (off by default)</label></div></section>
- <section id="findings-photos" class="card report-block" tabindex="-1"><div class="card-title"><h2>Findings & photos</h2><span class="badge" id="finding-count">${r.findings.length} ${r.findings.length===1?'finding':'findings'}</span></div><p class="help">Add notes directly in Summary and pictures, or include notes from System Checks. Both summaries use the same text and category.</p><section class="summary-block" aria-labelledby="text-summary-title"><div class="card-title summary-heading"><h3 id="text-summary-title" tabindex="-1">Summary</h3>${action('copy-summary','<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg>','type="button" title="Copy summary text" aria-label="Copy summary text"','summary-copy')}</div><div id="text-summary">${renderTextSummary(r)}</div></section><section class="summary-block" aria-labelledby="photo-summary-title"><div class="card-title"><h3 id="photo-summary-title">Summary and pictures</h3></div><div id="photo-summary">${renderPhotoSummary(r)}</div></section></section>
+ <div id="report-ai-status" class="report-ai-status">${typeof ReportAI==='undefined'?'':ReportAI.render()}</div><section id="findings-photos" class="card report-block" tabindex="-1"><div class="card-title"><h2>Findings & photos</h2><span class="badge" id="finding-count">${r.findings.length} ${r.findings.length===1?'finding':'findings'}</span></div><p class="help">Add notes directly in Summary and pictures, or include notes from System Checks. Both summaries use the same text and category.</p><section class="summary-block" aria-labelledby="text-summary-title"><div class="card-title summary-heading"><h3 id="text-summary-title" tabindex="-1">Summary</h3>${action('copy-summary','<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg>','type="button" title="Copy summary text" aria-label="Copy summary text"','summary-copy')}</div><div id="text-summary">${renderTextSummary(r)}</div></section><section class="summary-block" aria-labelledby="photo-summary-title"><div class="card-title"><h3 id="photo-summary-title">Summary and pictures</h3></div><div id="photo-summary">${renderPhotoSummary(r)}</div></section></section>
  ${renderSystemChecks(r)}`;
 }
 
@@ -569,7 +571,7 @@ function newFinding(location='',sectionId,itemId){openNote(null,sectionId,itemId
 async function download(url,name){await saveNow();const r=await api(url);const blob=r instanceof Response?await r.blob():new Blob([JSON.stringify(r)],{type:'application/json'});downloadBlob(blob,name);}
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
 document.addEventListener('input',ev=>{
- if(appPhase!=='open')return;
+ if(appPhase!=='open'||restoring)return;
  if(ev.target.id==='ai-instructions')$('#ai-instructions-status').textContent='Unsaved changes. Click Save AI instructions to use them for your next revision.';
  const el=ev.target;if(el.dataset.choiceLabel!==undefined&&choiceDraft){choiceDraft.choices[Number(el.dataset.choiceLabel)].text=el.value;return;}if(el.id==='report-search'){search=el.value;if(typeof ReportDashboard!=='undefined')ReportDashboard.resetPage();const start=el.selectionStart;render();$('#report-search').focus();$('#report-search').setSelectionRange(start,start);return;}
  if(el.dataset.field){let target=el.dataset.scope==='profile'?state.profile:el.dataset.scope==='template'?template():el.dataset.scope==='section'?selectedSection():report();if(el.dataset.scope==='template'&&isSystemTemplate(target))target.isSystem=true;target[el.dataset.field]=el.type==='checkbox'?el.checked:el.value;changed();if(el.dataset.scope==='profile'&&el.dataset.field==='name')renderAvatar();}
@@ -579,7 +581,7 @@ document.addEventListener('input',ev=>{
  if(el.dataset.templateField){const i=selectedSection().items.find(i=>i.id===el.dataset.templateItem);i[el.dataset.templateField]=el.dataset.templateField==='options'?[...new Set(el.value.split('|').map(x=>x.trim()).filter(Boolean))]:el.value;changed();}
 });
 document.addEventListener('change',ev=>{
- if(appPhase!=='open')return;
+ if(appPhase!=='open'||restoring)return;
  if(ev.target.dataset.choiceKind!==undefined&&choiceDraft){const index=Number(ev.target.dataset.choiceKind),kind=ev.target.value;if(Object.hasOwn(choiceKinds,kind)){choiceDraft.choices[index].kind=kind;document.querySelector(`[data-choice-row="${index}"] .choice-swatch`).dataset.choiceType=kind;}return;}
  const id=ev.target.dataset.findingLink;if(!id)return;
  const f=report().findings.find(f=>f.id===id),value=ev.target.value;
@@ -587,7 +589,7 @@ document.addEventListener('change',ev=>{
  else{delete f.sectionId;delete f.itemId;}
  changed();render();jumpTo('check-finding-'+f.id);
 });
-document.addEventListener('click',async ev=>{if(appPhase!=='open')return;const b=ev.target.closest('button');if(!b)return;try{
+document.addEventListener('click',async ev=>{if(appPhase!=='open'||restoring)return;const b=ev.target.closest('button');if(!b)return;try{
  if(b.dataset.themeChoice){await selectSystemTheme(b.dataset.themeChoice);return;}
  if(b.dataset.nav){
   await saveNow();
@@ -597,6 +599,10 @@ document.addEventListener('click',async ev=>{if(appPhase!=='open')return;const b
   if(resetLibrary){$('#main').scrollTop=0;window.scrollTo(0,0);}
   return;
  }
+ if(b.dataset.section){await saveNow();sectionId=b.dataset.section;render();return;}
+ if(b.dataset.sectionRating){if(toggleSectionRating(b.dataset.sectionId,b.dataset.sectionRating)){const focusId=b.id;render();document.getElementById(focusId)?.focus({preventScroll:true});}return;}
+ if(b.dataset.rating){const i=reportItem(b.dataset.item);i.rating=i.rating===b.dataset.rating?'':b.dataset.rating;changed();render();return;}
+ if(b.dataset.option!==undefined){const i=reportItem(b.dataset.item),v=i.options[Number(b.dataset.option)];i.selected=i.selected.includes(v)?i.selected.filter(x=>x!==v):[...i.selected,v];changed();render();return;}
  if(b.dataset.section){await saveNow();sectionId=b.dataset.section;render();return;}
  if(b.dataset.sectionRating){if(toggleSectionRating(b.dataset.sectionId,b.dataset.sectionRating)){const focusId=b.id;render();document.getElementById(focusId)?.focus({preventScroll:true});}return;}
  if(b.dataset.rating){const i=reportItem(b.dataset.item);i.rating=i.rating===b.dataset.rating?'':b.dataset.rating;changed();render();return;}
@@ -632,20 +638,22 @@ document.addEventListener('click',async ev=>{if(appPhase!=='open')return;const b
  if(a==='add-finding')newFinding();
  if(a==='summary-note')openNote(null,null,null,null,'summary');
  if(a==='copy-summary')await copySummary();
+ if(a==='report-ai'){if(ReportAI.busy&&!ReportAI.saving)ReportAI.cancel();else await ReportAI.start();}
  if(a==='edit-note')openNote(b.dataset.id,null,null,b.dataset.origin);
  if(a==='note-library')await openNoteLibrary();
  if(a==='component-finding'){const s=report().sections.find(s=>s.id===b.dataset.sectionId),i=s?.items.find(i=>i.id===b.dataset.itemId);if(!i)throw Error('Component not found.');newFinding(s.name+' / '+i.name,s.id,i.id);}
- if(a==='remove-finding'&&await confirmNote('Delete this note and its photos from the report?', 'Delete note')){report().findings=report().findings.filter(f=>f.id!==b.dataset.id);changed();render();}
+ if(a==='remove-finding'&&await confirmNote('Delete this note and its photos from the report?', 'Delete note')){if(typeof ReportAI!=='undefined')ReportAI.forgetFinding(b.dataset.id);report().findings=report().findings.filter(f=>f.id!==b.dataset.id);changed();render();}
  if(a==='add-photos'){photoTarget={report:currentId,finding:b.dataset.id};$('#photo-file').click();}
  if(a==='remove-photo'){report().findings.find(f=>f.id===b.dataset.id).photos.splice(Number(b.dataset.index),1);changed();render();}
  if(a==='upload-logo')$('#logo-file').click();if(a==='remove-logo'){state.profile.logo='';changed();render();}
  if(['preview','pdf','html'].includes(a)){
   // Each library button owns its report ID, independent of the last opened editor.
   const reportId=b.dataset.id;
+  if(typeof ReportAI!=='undefined'&&(ReportAI.hasPending(reportId)||ReportAI.isBusy?.(reportId)))throw Error('Wait for AI annotations to finish saving before exporting this report. If saving failed, use Retry save.');
   if(!state.reports.some(r=>r.id===reportId))throw Error('Report not found. Refresh the library and try again.');
   if(a==='preview'){
    const preview=window.open('about:blank','_blank');
-   if(!preview)throw Error('Allow pop-ups for HomeKanban to open the report preview.');
+   if(!preview)throw Error('Allow pop-ups for AI Anode for Mac to open the report preview.');
    preview.opener=null;
    try{await saveNow();preview.location.replace(`/api/reports/${reportId}/html`);}catch(error){preview.close();throw error;}
   }
@@ -653,6 +661,7 @@ document.addEventListener('click',async ev=>{if(appPhase!=='open')return;const b
   if(a==='html'){await download(`/api/reports/${reportId}/html?download=1`,'index.html');toast('Web report exported as index.html. Upload this file to your web host.');}
  }
  if(a==='finalize'){
+  if(typeof ReportAI!=='undefined'&&(ReportAI.hasPending(currentId)||ReportAI.isBusy?.(currentId)))throw Error('Wait for AI annotations to finish saving before finalizing this report. If saving failed, use Retry save.');
   const reportId=currentId;
   await saveNow();const checkedGeneration=dirty;
   const result=await api(`/api/reports/${reportId}/check`);
@@ -666,7 +675,7 @@ document.addEventListener('click',async ev=>{if(appPhase!=='open')return;const b
    else if(confirm('I have reviewed the report, checklist, and photos. Mark this report as finalized?')){report().status='final';dirty++;await saveNow();render();toast('Report finalized.');}
   }
  }
- if(a==='backup'){downloadBlob(new Blob([JSON.stringify({format:'soloinspect-backup',created:new Date().toISOString(),revision,state:clone(state)})],{type:'application/json'}),`HomeKanban-backup-${dateToday()}.json`);toast('Current workspace exported, including unsaved changes.');}
+ if(a==='backup'){if(typeof ReportAI!=='undefined'&&ReportAI.busy)throw Error('Wait for AI annotations to finish processing before backing up.');if(typeof ReportPhotos!=='undefined')ReportPhotos.closeWithin($('#main'));if(inFlight)try{await inFlight;}catch{}downloadBlob(new Blob([JSON.stringify({format:'soloinspect-backup',created:new Date().toISOString(),revision,state:typeof ReportAI!=='undefined'&&typeof ReportAI.backupState==='function'?ReportAI.backupState():clone(state)})],{type:'application/json'}),`AIanode-backup-${dateToday()}.json`);toast('Current workspace exported, including unsaved changes.');}
  if(a==='restore')$('#restore-file').click();
  if(a==='save-ai-instructions')await saveAIInstructions();
  if(a==='save-voice-key')await saveVoiceKey();
@@ -678,21 +687,30 @@ document.addEventListener('click',async ev=>{if(appPhase!=='open')return;const b
  if(a==='accept-ai'){const r=state.reports.find(r=>r.id===aiTarget.reportId),f=r.findings.find(f=>f.id===aiTarget.findingId);if(f.text!==aiTarget.original)throw Error('The original note has changed. Generate again or copy the draft manually.');f.text=$('#ai-draft').value;delete f.textRuns;changed();closeModal();render();}
  if(a==='quit')await quitApp();
  }catch(err){toast(err.message,true);}finally{if(b.isConnected&&appPhase==='open')b.disabled=false;}});
-function exitLock(locked){for(const selector of ['.sidebar','.shell']){const node=$(selector);if(node)node.inert=locked;}}
+function exitLock(locked){for(const node of document.querySelectorAll('.sidebar,.shell,dialog'))node.inert=locked;}
 function finishExit(disconnected=false){
  appPhase='closed';clearTimeout(saveTimer);if(typeof syncNoteVoiceScope==='function')syncNoteVoiceScope(null);
  if(typeof ReportPhotos!=='undefined')ReportPhotos.closeWithin($('#main'));
  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
  $('#main').classList.remove('report-editor');
- $('#main').innerHTML=`<div class="empty closed-workspace" tabindex="-1"><h1>${disconnected?'Workspace disconnected':'Safely closed'}</h1><p>${disconnected?'The local service is no longer reachable. This window has been closed to prevent further editing.':'Your saved work is safe. HomeKanban has stopped.'}</p><p>Close this window. To continue, double-click HomeKanban on your desktop.</p></div>`;
+ $('#main').innerHTML=`<div class="empty closed-workspace" tabindex="-1"><h1>${disconnected?'Workspace disconnected':'Safely closed'}</h1><p>${disconnected?'The local service is no longer reachable. This window has been closed to prevent further editing.':'Your saved work is safe. AI Anode for Mac has stopped.'}</p><p>Close this window. To continue, double-click AI Anode for Mac on your desktop.</p></div>`;
  $('.sidebar').hidden=true;$('.topbar').hidden=true;$('.shell').inert=false;document.body.classList.add('workspace-closed');
  state=null;currentId=null;route='closed';$('#main .closed-workspace')?.focus();
  if(!disconnected){try{window.close();}catch{}}
 }
+async function prepareForQuit(){
+ if(restoring)throw Error('Wait for backup restore to finish before exiting.');
+ if((typeof noteChanged==='function'&&noteChanged())||(typeof libraryChanged==='function'&&libraryChanged())||(typeof noteEditor!=='undefined'&&(noteEditor?.voice?.active||noteEditor?.annotationBusy||noteEditor?.aiBusy||noteEditor?.busy))||$('#dialog')?.open)throw Error('Save or close the open Note, Fast note, or dialog before exiting.');
+ if(typeof ReportAI!=='undefined'&&(ReportAI.anyPending||ReportAI.busy))throw Error('Wait for AI annotations to finish saving before exiting. If saving failed, retry or discard the unsaved results.');
+ if(appPhase!=='open')throw Error('The app is already closing.');
+ appPhase='closing';exitLock(true);status('Saving and closing…');
+ try{await saveNow();}catch(error){appPhase='open';exitLock(false);status('Save failed · Please retry',true);throw error;}
+}
 async function quitApp(){
- if(appPhase!=='open')return;appPhase='closing';exitLock(true);status('Saving and closing…');
+ if(appPhase!=='open')return;
+ if(NativeQuitClient.enabled){await NativeQuitClient.requestExit();return;}
+ await prepareForQuit();
  try{
-  await saveNow();
   try{await api('/api/quit','POST',{});}catch(error){
    // A previously exited service leaves a cached browser window behind. Do not
    // pretend to stop a reachable service or discard any unsaved changes.
@@ -704,13 +722,81 @@ async function quitApp(){
   finishExit();
  }catch(error){appPhase='open';exitLock(false);status(dirty>saved?'Save failed · Please retry':'Unable to exit',true);throw error;}
 }
+// Native menu Quit asks every open browser client to save or explicitly block.
+// A prepared client stays locked until the server exits or withdraws that request.
+const NativeQuitClient=(()=>{
+ let clientId=uid(),registered=false,timer=null,requestId=null,ready=false,handling=false,stopped=false,exiting=false,lifecycle=0;
+ const send=(action,id,options={})=>api('/api/native-client','POST',{clientId,action,...(id?{requestId:id}:{})},options);
+ function unlock(){if(ready&&appPhase==='closing'){appPhase='open';exitLock(false);status('Exit cancelled · Workspace remains open');}ready=false;requestId=null;}
+ async function receive(info){
+  const incoming=info?.requestId||null;
+  if(!incoming){unlock();return;}
+  if(incoming===requestId||handling)return;
+  requestId=incoming;handling=true;
+  try{
+   await prepareForQuit();ready=true;
+   await send('ready',incoming);
+  }catch(error){
+   if(ready){
+    // A last ready acknowledgement can race the service closing its listener.
+    if(error instanceof TypeError){finishExit(true);stopped=true;return;}
+    unlock();
+   }
+   try{await send('blocked',incoming);}catch{}
+   toast(error.message,true);
+  }finally{handling=false;}
+ }
+ async function poll(){
+  if(stopped||appPhase==='closed')return;const generation=lifecycle;
+  try{const info=await send('poll');if(stopped||generation!==lifecycle)return;await receive(info);}
+  catch(error){if(generation!==lifecycle)return;if(ready&&error instanceof TypeError){finishExit(true);stopped=true;return;}}
+  if(!stopped&&generation===lifecycle&&appPhase!=='closed')timer=setTimeout(poll,1000);
+ }
+ async function start(){
+  if(registered||stopped)return;
+  const info=await send('register');registered=true;await receive(info);
+  if(!stopped&&appPhase!=='closed')timer=setTimeout(poll,1000);
+ }
+ async function requestExit(){
+  if(exiting||appPhase!=='open')return;exiting=true;
+  try{await api('/api/native-quit','POST',{});if(appPhase!=='closed')finishExit();}
+  catch(error){if(ready&&error instanceof TypeError){finishExit(true);stopped=true;return;}throw error;}
+  finally{exiting=false;}
+ }
+ window.addEventListener('pagehide',()=>{stopped=true;lifecycle++;clearTimeout(timer);if(registered)void send('unregister',null,{keepalive:true}).catch(()=>{});});
+ window.addEventListener('pageshow',async event=>{
+  if(!event.persisted||!registered||appPhase==='closed')return;
+  // A cached browser page must rejoin the native Quit handshake before editing.
+  stopped=false;registered=false;clientId=uid();exitLock(true);
+  try{await start();if(appPhase==='open')exitLock(false);}
+  catch(error){toast('Could not reconnect to the local service. Reload this window before editing. '+error.message,true);}
+ });
+ return {start,requestExit,get enabled(){return registered;}};
+})();
 async function imageData(file){if(file.size>25*1024*1024)throw Error('Each source image must be smaller than 25 MB.');if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Use a JPG, PNG, or WebP image.');const source=URL.createObjectURL(file);try{const img=new Image();img.src=source;await img.decode();const canvas=document.createElement('canvas'),scale=Math.min(1,1800/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/jpeg',.84);}finally{URL.revokeObjectURL(source);}}
-$('#photo-file').addEventListener('change',async ev=>{const target=photoTarget,files=[...ev.target.files];try{const r=state.reports.find(r=>r.id===target.report),f=r?.findings.find(f=>f.id===target.finding);if(!f)throw Error('The report or finding no longer exists.');if(f.photos.length+files.length>30)throw Error('Each finding supports up to 30 photos.');const photos=[];for(const file of files)photos.push({src:await imageData(file),caption:''});f.photos.push(...photos);r.status='draft';r.updated=new Date().toISOString();dirty++;await saveNow();if(route==='editor'&&currentId===target.report){render();jumpTo('check-finding-'+target.finding);}toast(`Added ${photos.length} photos locally.`);}catch(err){toast(err.message,true);}finally{ev.target.value='';}});
-$('#logo-file').addEventListener('change',async ev=>{try{if(ev.target.files[0]){state.profile.logo=await imageData(ev.target.files[0]);changed();render();}}catch(err){toast(err.message,true);}finally{ev.target.value='';}});
-$('#restore-file').addEventListener('change',async ev=>{try{const file=ev.target.files[0];if(!file)return;if(file.size>WorkspaceLimits.MAX_BACKUP_FILE_BYTES)throw Error('The backup file exceeds the 200 MB import limit.');const backup=WorkspaceLimits.prepareRestore(JSON.parse(await file.text()));if(!confirm('Replace the current profile, templates, and reports with this backup? A local recovery snapshot will be retained first.'))return;await saveNow();await api('/api/restore','POST',{backup,revision});await boot();toast('Backup restored. Your local API key settings were retained.');}catch(err){toast(err.message,true);}finally{ev.target.value='';}});
+$('#photo-file').addEventListener('change',async ev=>{const target=photoTarget,workspace=state,files=[...ev.target.files];try{if(appPhase!=='open'||restoring)return;const r=state.reports.find(r=>r.id===target.report),f=r?.findings.find(f=>f.id===target.finding);if(!f)throw Error('The report or finding no longer exists.');if(f.photos.length+files.length>30)throw Error('Each finding supports up to 30 photos.');const photos=[];for(const file of files)photos.push({src:await imageData(file),caption:''});if(appPhase!=='open'||restoring||state!==workspace||!state.reports.includes(r)||!r.findings.includes(f))return;f.photos.push(...photos);r.status='draft';r.updated=new Date().toISOString();dirty++;await saveNow();if(route==='editor'&&currentId===target.report){render();jumpTo('check-finding-'+target.finding);}toast(`Added ${photos.length} photos locally.`);}catch(err){toast(err.message,true);}finally{ev.target.value='';}});
+$('#logo-file').addEventListener('change',async ev=>{const workspace=state;try{if(appPhase!=='open'||restoring)return;if(ev.target.files[0]){const logo=await imageData(ev.target.files[0]);if(appPhase!=='open'||restoring||state!==workspace)return;state.profile.logo=logo;changed();render();}}catch(err){toast(err.message,true);}finally{ev.target.value='';}});
+$('#restore-file').addEventListener('change',async ev=>{
+ if(restoring)return;
+ let locked=false,accepted=false;
+ try{
+  const file=ev.target.files[0];if(!file)return;if(file.size>WorkspaceLimits.MAX_BACKUP_FILE_BYTES)throw Error('The backup file exceeds the 200 MB import limit.');
+  restoring=true;locked=true;exitLock(true);
+  const backup=WorkspaceLimits.prepareRestore(JSON.parse(await file.text()));
+  if((typeof noteEditor!=='undefined'&&noteEditor)||(typeof libraryEditor!=='undefined'&&libraryEditor))throw Error('Save or close the open Note or Fast note before restoring a backup.');
+  if(typeof ReportAI!=='undefined'&&(ReportAI.anyPending||ReportAI.busy))throw Error('Wait for AI annotations to finish saving, or resolve the unsaved results before restoring a backup.');
+  if(!confirm('Replace the current profile, templates, and reports with this backup? A local recovery snapshot will be retained first.'))return;
+  if(typeof ReportPhotos!=='undefined')ReportPhotos.closeWithin($('#main'));
+  await saveNow();await api('/api/restore','POST',{backup,revision});accepted=true;await boot();toast('Backup restored. Your local API key settings were retained.');
+ }catch(err){
+  if(accepted){appPhase='closed';clearTimeout(saveTimer);dirty=saved=0;state=null;currentId=null;route='closed';$('#main').innerHTML='<div class="empty"><h1>Backup restored</h1><p>The restored data was saved, but the workspace could not be reloaded. Close this window and reopen AI Anode for Mac to continue.</p></div>';status('Backup restored · Reopen AI Anode for Mac',true);}
+  toast(err.message,true);
+ }finally{if(locked){restoring=false;exitLock(false);}ev.target.value='';}
+});
 // All deferred editor scripts must be ready before the first render or a later restore.
 const frontendReady=document.readyState==='complete'?Promise.resolve():new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
 function requestWebHosting(reportId,published){
+ if(published&&typeof ReportAI!=='undefined'&&(ReportAI.hasPending(reportId)||ReportAI.isBusy?.(reportId)))throw Error('Wait for AI annotations to finish saving before publishing this report. If saving failed, use Retry save.');
  if(!state?.reports.some(r=>r.id===reportId))throw Error('Report not found. Refresh the library and try again.');
  if(typeof Hosting==='undefined')throw Error('Cloudflare is not connected yet. No report was uploaded or taken offline.');
  return Hosting.request(reportId,published);
@@ -718,5 +804,5 @@ function requestWebHosting(reportId,published){
 if(typeof Hosting!=='undefined')Hosting.bind({api,saveNow,revision:()=>revision,report:id=>state?.reports.find(r=>r.id===id),toast,onChange:()=>{if(route==='reports')render();}});
 if(typeof WebPublishing!=='undefined')WebPublishing.bind(document,{onRequest:requestWebHosting,onError:message=>toast(message,true),onHint:message=>toast(message)});
 if(typeof ReportDashboard!=='undefined')ReportDashboard.bind({api,reports:()=>state?.reports||[],render:()=>{if(route==='reports')render();},open:id=>openReport(id)});
-async function boot(){if(appPhase!=='open')return;await frontendReady;if(typeof Hosting!=='undefined')await Hosting.load();const result=await api('/api/state');({state,revision,categories,ratings,dataDir}=result);initializeReportCreationDates(state);choiceDraft=null;if(Array.isArray(result.textColors))supportedTextColors=result.textColors;dirty=saved=0;route='reports';currentId=null;applySystemTheme();render();status('✓ Local data loaded');}
+async function boot(){if(appPhase!=='open')return;await frontendReady;if(typeof Hosting!=='undefined')await Hosting.load();const result=await api('/api/state');({state,revision,categories,ratings,dataDir}=result);initializeReportCreationDates(state);choiceDraft=null;if(Array.isArray(result.textColors))supportedTextColors=result.textColors;dirty=saved=0;route='reports';currentId=null;if(result.nativeQuit==='client-v1')try{await NativeQuitClient.start();}catch(error){exitLock(true);throw error;}applySystemTheme();render();status('✓ Local data loaded');}
 boot().catch(err=>{$('#main').textContent=err.message;status('Unable to load',true);});

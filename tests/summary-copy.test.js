@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 function client({writeText,legacyCopy=false}={}){
  const nodes=new Map(),messages=[],dialogs=[],selections=[];
  const node=key=>{if(!nodes.has(key))nodes.set(key,{content:'test',style:{},addEventListener(){},focus(){},select(){selections.push(this.value);},remove(){}});return nodes.get(key);};
- const ctx=vm.createContext({document:{querySelector:node,addEventListener(){},createElement:()=>node('temporary'),body:{append(){}},execCommand:()=>legacyCopy},window:{addEventListener(){}},navigator:{clipboard:{writeText}},structuredClone,messages,dialogs});
+ const ctx=vm.createContext({PhotoEditor:require('../app/public/photo-editor'),crypto:require('node:crypto'),document:{querySelector:node,addEventListener(){},createElement:()=>node('temporary'),body:{append(){}},execCommand:()=>legacyCopy},window:{addEventListener(){}},navigator:{clipboard:{writeText}},structuredClone,messages,dialogs});
  const source=fs.readFileSync(require.resolve('../app/public/app.js'),'utf8').replace(/boot\(\)\.catch\(err=>[\s\S]*$/,'');
  vm.runInContext(source+`;toast=(text)=>messages.push(text);modal=html=>dialogs.push(html);categories=['Defect/Action Needed','Notes'];route='editor';currentId='test';state={reports:[]};globalThis.h={text:summaryPlainText,copy:copySummary,set:r=>state.reports=[r]};`,ctx);
  return {h:ctx.h,messages,dialogs,selections};
@@ -34,6 +34,6 @@ test('clipboard receives plain text and empty summaries leave the clipboard unto
  r.findings=[];await c.h.copy();assert.equal(writes.length,1);assert.equal(c.messages.at(-1),'No summary text to copy yet.');
 });
 test('blocked clipboard access falls back without falsely reporting success',async()=>{
- const c=client({writeText:async()=>{throw Error('Denied');}});c.h.set(report());await c.h.copy();assert.equal(c.messages.length,0);assert.equal(c.dialogs.length,1);assert.ok(c.dialogs[0].includes('Press Ctrl+C'));assert.ok(c.dialogs[0].includes('&lt;keep literal text&gt;'));
- const unavailable=client();unavailable.h.set(report());await unavailable.h.copy();assert.equal(unavailable.messages.length,0);assert.equal(unavailable.dialogs.length,1);assert.ok(unavailable.dialogs[0].includes('Press Ctrl+C'));
+ const c=client({writeText:async()=>{throw Error('Denied');}});c.h.set(report());await c.h.copy();assert.equal(c.messages.length,0);assert.equal(c.dialogs.length,1);assert.ok(c.dialogs[0].includes('Press Command+C (Ctrl+C on Windows)'));assert.ok(c.dialogs[0].includes('&lt;keep literal text&gt;'));
+ const unavailable=client();unavailable.h.set(report());await unavailable.h.copy();assert.equal(unavailable.messages.length,0);assert.equal(unavailable.dialogs.length,1);assert.ok(unavailable.dialogs[0].includes('Press Command+C (Ctrl+C on Windows)'));
 });

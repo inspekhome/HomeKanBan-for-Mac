@@ -42,7 +42,7 @@ test('both arrows remain visible, with boundary directions disabled like templat
 test('reordered notes retain their order through save, backup restore and restart',async()=>{
  const dataDir=fs.mkdtempSync(path.resolve('work/fast-note-order-test-'));let app=createApp({dataDir,port:0});
  try{
-  const url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="solo-token" content="([a-f0-9]+)"/)[1],headers={'X-Solo-Token':token,'Content-Type':'application/json'},data=app.read();
+  const url=await app.start(),home=await(await fetch(url)).text(),token=home.match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1],headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'},data=app.read();
   const c=client();await c.h.moveFastNote('note-3',0);data.state.noteLibrary=c.state.noteLibrary;
   assert.equal((await fetch(url+'/api/state',{method:'PUT',headers,body:JSON.stringify(data)})).status,200);const backup=await(await fetch(url+'/api/backup',{headers})).json();assert.deepEqual(backup.state.noteLibrary,data.state.noteLibrary);
   assert.equal((await fetch(url+'/api/restore',{method:'POST',headers,body:JSON.stringify({revision:backup.revision,backup})})).status,200);await app.close();app=createApp({dataDir,port:0});await app.start();assert.deepEqual(app.read().state.noteLibrary,data.state.noteLibrary);

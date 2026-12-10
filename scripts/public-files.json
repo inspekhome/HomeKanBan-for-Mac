@@ -1,5 +1,5 @@
 {
-  "version": "0.18.99",
+  "version": "0.1.10",
   "files": [
     "app/photo-editor-state.js",
     "tests/save-efficiency.test.js",
@@ -129,7 +129,6 @@
     "tests/mac-platform.test.js",
     "tests/mac-secure-storage.test.js",
     "scripts/build-macos.py",
-    "scripts/macos/Start-HomeKanban.command",
     "scripts/macos/Launcher.swift",
     "scripts/macos/build-native-app.sh",
     "docs/MAC-README.md",
@@ -142,7 +141,27 @@
     "tests/fixtures/system-template-v0.18.99.json",
     "scripts/build-macos-release.py",
     "scripts/macos/node-release.entitlements.plist",
-    "tests/test_macos_release.py"
+    "tests/test_macos_release.py",
+    "app/ai-annotate.js",
+    "app/public/report-ai.js",
+    "app/public/branding/ai-anode-icon.svg",
+    "app/public/branding/ai-anode.ico",
+    "app/public/branding/ai-anode-logo.svg",
+    "app/public/branding/ai-anode.png",
+    "tests/ai-annotate-ui.test.js",
+    "tests/native-quit.test.js",
+    "tests/delivery-save-backup-ui.test.js",
+    "tests/graceful-shutdown.test.js",
+    "tests/report-ai.test.js",
+    "tests/ai-annotate-api.test.js",
+    "AGENTS.md",
+    "scripts/macos/Start-AI-Anode.command",
+    "docs/DEVELOPMENT-MAC.md",
+    "docs/MAC-ACCEPTANCE.md",
+    "tests/cli-signal-shutdown.test.js",
+    "tests/native-quit-ui.test.js"
   ],
-  "format": 1
+  "format": 1,
+  "macRelease": "0.1.10-mac.1",
+  "distribution": "local-preview"
 }

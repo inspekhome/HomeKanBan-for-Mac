@@ -5,8 +5,8 @@ const {testSecretProtector}=require('./helpers/secret-protector.cjs');
 const nativeFetch=fetch,audio=Buffer.from([0x1a,0x45,0xdf,0xa3,0,1,2,3]).toString('base64'),body={mime:'audio/webm;codecs=opus',audio};
 async function fixture(t){
  const dataDir=fs.mkdtempSync(path.resolve('work/voice-api-test-')),secretProtector=testSecretProtector(),app=createApp({dataDir,port:0,secretProtector}),url=await app.start();t.after(()=>app.close());
- const token=(await(await nativeFetch(url)).text()).match(/name="solo-token" content="([a-f0-9]+)"/)[1];
- const request=async(route,method='GET',body)=>{const res=await nativeFetch(url+route,{method,headers:{'X-Solo-Token':token,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:res.status,data:await res.json()};};return {app,url,request,dataDir,secretProtector};
+ const token=(await(await nativeFetch(url)).text()).match(/name="ai-anode-token" content="([a-f0-9]+)"/)[1];
+ const request=async(route,method='GET',body)=>{const res=await nativeFetch(url+route,{method,headers:{'X-AI-Anode-Token':token,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:res.status,data:await res.json()};};return {app,url,request,dataDir,secretProtector};
 }
 test('audio accepts valid recorder formats and rejects malformed, unsupported and oversized input',()=>{
  assert.equal(Voice.decodeAudio(body).mime,'audio/webm');

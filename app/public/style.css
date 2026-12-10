@@ -391,8 +391,8 @@ html[data-theme="black-gray"] #note-dialog [data-note-action="ai"]:hover:not(:di
 .rating:not(.active) .status-box{color:#91a1b0;font-size:11px;font-weight:400}
 .rating.active .status-box{color:#fff}
 
-/* Supplied HomeKanban logo; the compact report rail uses the house mark. */
-.brand{padding:0;gap:0;min-height:44px;max-width:170px;width:100%}.brand-logo{display:block;width:100%;height:auto;mix-blend-mode:multiply}.brand-house{display:none;width:40px;height:40px;object-fit:contain;flex-shrink:0}
+/* AI Anode for Mac wordmark; the compact report rail uses the red A icon. */
+.brand{padding:0;gap:0;min-height:44px;max-width:170px;width:100%}.brand-logo{display:block;width:100%;height:auto;mix-blend-mode:normal}.brand-house{display:none;width:40px;height:40px;object-fit:contain;flex-shrink:0}
 @media(min-width:751px){body:has(main.report-editor) .brand-logo{display:none}body:has(main.report-editor) .brand-house{display:block}body:has(main.report-editor) .brand{justify-content:center;max-width:none}}
 
 /* Completeness results link to the exact editable source. */
@@ -407,6 +407,9 @@ html[data-theme="black-gray"] #note-dialog [data-note-action="ai"]:hover:not(:di
 .report-photo-edit{position:absolute;right:7px;bottom:7px;z-index:2;width:34px;height:34px;padding:7px;display:grid;place-items:center;background:#fffffff0;border:1px solid #cbd8e2;border-radius:50%;box-shadow:0 1px 4px #24374620;color:#315f83}
 .report-photo-edit svg{width:18px;height:18px;pointer-events:none}
 .report-photo-edit:hover,.report-photo-edit[aria-expanded="true"]{background:#e7f0f7;border-color:#749cba}
+.report-photo-undo{right:47px}
+.report-photo-edit:disabled{opacity:.45;cursor:default}
+.report-photo-editing .report-photo-undo{display:none}
 .report-photo-controls{padding:8px 4px 4px}.report-photo-controls[hidden]{display:none}
 .report-photo-tools{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
 .report-photo-tools .photo-icon{display:grid;place-items:center;width:27px;height:30px;padding:4px;flex-shrink:0}
@@ -564,8 +567,8 @@ html:root[data-theme="black-gray"] button.quiet{background:transparent}
 html:root[data-theme="black-gray"] button.primary{background:#3c6283;border-color:#527da0;color:#f0f3f6}
 html:root[data-theme="black-gray"] button.primary:hover{background:#486f90}
 html:root[data-theme="black-gray"] button.danger{color:#e5aaa2}
-html:root[data-theme="black-gray"] .brand-logo{mix-blend-mode:screen;filter:invert(1) hue-rotate(180deg) brightness(1.05) saturate(.7)}
-html:root[data-theme="black-gray"] .brand-house{filter:brightness(1.35) saturate(.85)}
+html:root[data-theme="black-gray"] .brand-logo{mix-blend-mode:normal;filter:none;background:#eef3f6;border-radius:9px;padding:5px}
+html:root[data-theme="black-gray"] .brand-house{filter:none}
 html:root[data-theme="black-gray"] .sidebar nav button{background:transparent;color:#b7c2ce}
 html:root[data-theme="black-gray"] .sidebar nav button.active{background:#2d3b4a;color:#bdd3e6;box-shadow:inset 3px 0 #89b0d1}
 html:root[data-theme="black-gray"] .topbar{background:#1c2129}
@@ -1099,3 +1102,44 @@ main.reports-page>.report-dashboard{width:max-content;max-width:100%;grid-templa
 #text-summary .summary-narrative{display:flex;align-items:baseline}
 #text-summary .summary-note-number{flex:0 0 auto;min-width:1.7em;padding-right:.3em;font-size:13px;font-weight:400;line-height:1.65}
 #text-summary .summary-narrative .narrative{flex:1;min-width:0}
+
+/* AI Lab: keep Revise and Annotate together while the note window is resized. */
+#note-dialog .note-ai-actions{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+#note-dialog .note-ai-annotation-actions{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;max-width:100%}
+#note-dialog .note-ai-control{max-width:min(100%,440px)}
+#note-dialog .note-ai-control .help{white-space:normal}
+#note-annotation-results{white-space:pre-line!important;text-align:left;max-height:180px;overflow:auto}
+#note-confirm .annotation-disclosure pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:180px;overflow:auto;padding:10px;background:var(--surface,#f4f6f8);border:1px solid var(--line,#ccd4db)}
+#note-confirm .annotation-consent-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:240px;overflow:auto}
+#note-confirm .annotation-consent-photos figure{margin:0}
+#note-confirm .annotation-consent-photos img{width:100%;height:110px;object-fit:contain}
+#note-confirm .annotation-consent-photos figcaption{text-align:center;font-size:12px}
+
+/* Keep wrapped AI actions in their own row when the Note window is narrow. */
+#note-dialog.note-window-narrow .note-ai-actions{translate:none!important}
+
+#note-dialog .note-ai-clear{width:32px;min-width:32px;max-width:32px;height:32px;min-height:32px;max-height:32px;flex:0 0 32px;padding:6px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;box-sizing:border-box}
+#note-dialog .note-ai-clear svg{width:18px;height:18px;flex:none}
+#note-dialog .note-ai-clear:disabled{opacity:.65;cursor:default}
+/* Report-wide AI suggestions stay drafts until the inspector saves the notes. */
+.report-ai-status{margin:14px 0 18px;padding:16px 18px;border:1px solid var(--line,#cbdbe8);border-radius:12px;background:var(--theme-soft,#f3f7fb)}
+.report-ai-status[hidden]{display:none}
+.report-ai-message{font-weight:600;line-height:1.5}
+.report-ai-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.report-ai-status .help{margin:6px 0 0}
+@media print{.report-ai-status{display:none}}
+/* Keep AI progress and pending-save actions visible beside the report controls. */
+.report-ai-status{position:fixed;right:84px;bottom:18px;z-index:21;box-sizing:border-box;width:min(420px,calc(100vw - 106px));max-height:55vh;overflow:auto;margin:0;box-shadow:0 6px 24px #0003;background:var(--theme-surface,#fff)}
+.report-ai-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.report-ai-heading button{min-width:30px;padding:0 6px;font-size:22px;line-height:30px}
+body:has(dialog[open]) .report-ai-status{visibility:hidden}
+[data-action="report-ai"][aria-busy="true"]{opacity:1;cursor:progress}
+[data-action="report-ai"][aria-busy="true"] svg{visibility:hidden}
+[data-action="report-ai"][aria-busy="true"]::before{content:"";position:absolute;box-sizing:border-box;width:22px;height:22px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:report-ai-spin .8s linear infinite}
+@keyframes report-ai-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){[data-action="report-ai"][aria-busy="true"]::before{animation:none}}
+@media(max-width:750px){.report-ai-status{right:64px;bottom:12px;width:calc(100vw - 84px);padding:12px}}
+
+[data-action="report-ai"].can-cancel{cursor:pointer}
+[data-action="report-ai"].can-cancel[aria-busy="true"] svg{visibility:visible}
+[data-action="report-ai"].can-cancel[aria-busy="true"]::before{width:30px;height:30px;opacity:.65}

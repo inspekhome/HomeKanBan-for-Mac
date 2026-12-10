@@ -4,7 +4,7 @@ const {readFrontendAsset,bundleFrontend}=require('../app/frontend'),{createApp}=
 const publicDir=path.resolve(__dirname,'../app/public');
 function loadBrowserScripts(scripts){
  const node={content:'test-token',addEventListener(){}};
- const context=vm.createContext({document:{querySelector:()=>node,addEventListener(){}},window:{addEventListener(){}},fetch:()=>new Promise(()=>{}),setTimeout,clearTimeout});
+ const context=vm.createContext({crypto:require('node:crypto'),document:{querySelector:()=>node,addEventListener(){}},window:{addEventListener(){}},fetch:()=>new Promise(()=>{}),setTimeout,clearTimeout});
  for(const source of scripts)vm.runInContext(source,context);
  assert.equal(typeof context.Wording.render,'function');assert.equal(typeof context.wordingMarkup,'function');assert.equal(typeof context.openNoteLibrary,'function');assert.equal(typeof context.PhotoEditor.mount,'function');assert.equal(typeof context.PhotoEditor.turn,'function');
  const markup=context.wordingMarkup('test-editor','Test note',{text:'Leak <test>',textRuns:[{text:'Leak <test>',bold:true}]});
@@ -16,8 +16,8 @@ test('the page uses only established script routes, and they load all editor dep
 });
 test('an immediate state response cannot render before the deferred bank and note scripts load',async()=>{
  const {seed,categories,ratings}=require('../app/seed'),nodes=new Map(),events=new Map(),requests=[];
- const node=key=>{if(!nodes.has(key))nodes.set(key,{content:'test-token',addEventListener(){},querySelectorAll:()=>[],classList:{toggle(){}}});return nodes.get(key);};
- const context=vm.createContext({document:{documentElement:{dataset:{}},readyState:'interactive',querySelector:node,getElementById:()=>null,addEventListener:(name,fn)=>events.set(name,fn)},window:{addEventListener(){}},fetch:async url=>{requests.push(url);return {ok:true,headers:{get:()=> 'application/json'},json:async()=>url==='/api/hosting'?{configured:false,enabled:false,publications:[]}:{state:seed(),revision:0,categories,ratings,dataDir:'test'}};},setTimeout,clearTimeout});
+ const node=key=>{if(!nodes.has(key))nodes.set(key,{content:'test-token',setAttribute(){},addEventListener(){},querySelectorAll:()=>[],classList:{toggle(){}}});return nodes.get(key);};
+ const context=vm.createContext({crypto:require('node:crypto'),document:{documentElement:{dataset:{}},readyState:'interactive',querySelector:node,getElementById:()=>null,addEventListener:(name,fn)=>events.set(name,fn)},window:{addEventListener(){}},fetch:async url=>{requests.push(url);return {ok:true,headers:{get:()=> 'application/json'},json:async()=>url==='/api/hosting'?{configured:false,enabled:false,publications:[]}:{state:seed(),revision:0,categories,ratings,dataDir:'test'}};},setTimeout,clearTimeout});
  vm.runInContext(readFrontendAsset(publicDir,'app.js'),context);await Promise.resolve();assert.equal(requests.length,0);
  for(const name of ['bank.js','notes.js'])vm.runInContext(readFrontendAsset(publicDir,name),context);
  events.get('DOMContentLoaded')();await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(requests,['/api/hosting','/api/state']);assert.ok(node('#main').innerHTML.includes('Report library'));assert.equal(node('#save-status').textContent,'✓ Local data loaded');

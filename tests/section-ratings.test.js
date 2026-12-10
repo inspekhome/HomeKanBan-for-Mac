@@ -10,7 +10,7 @@ function client(){
  const state=seed(),r={id:'test-report',address:'TEST ONLY',client:'Test Client',scope:'Software test only',date:'2026-10-24',inspector:{name:'Test Inspector'},status:'final',updated:'before',sections:structuredClone(state.templates[0].sections),findings:[{id:'note1',location:'Test',category:'Notes',text:'Keep this note',photos:[{src:'data:image/png;base64,dGVzdA==',caption:'Keep this caption'}]}]};
  for(const s of r.sections)for(const i of s.items)i.rating='I';
  state.reports.push(r);
- const context=vm.createContext({Wording:require('../app/public/wording'),structuredClone,initialState:state,initialRatings:ratings,initialCategories:categories,setTimeout:()=>1,clearTimeout(){},document:{querySelector:node,getElementById:node,addEventListener:(name,fn)=>events.set(name,fn)},window:{addEventListener(){}}});
+ const context=vm.createContext({PhotoEditor:require('../app/public/photo-editor'),crypto:require('node:crypto'),Wording:require('../app/public/wording'),structuredClone,initialState:state,initialRatings:ratings,initialCategories:categories,setTimeout:()=>1,clearTimeout(){},document:{querySelector:node,getElementById:node,addEventListener:(name,fn)=>events.set(name,fn)},window:{addEventListener(){}}});
  const source=fs.readFileSync(require.resolve('../app/public/app.js'),'utf8');
  vm.runInContext(source.slice(0,source.lastIndexOf('\nboot().catch'))+`
  state=initialState;ratings=initialRatings;categories=initialCategories;route='editor';currentId='test-report';render=()=>{};

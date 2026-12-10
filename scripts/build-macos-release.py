@@ -19,8 +19,8 @@ import time
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent.parent
-APP_NAME = "HomeKanBan for Mac.app"
-BUNDLE_ID = "org.inspekhome.homekanban"
+APP_NAME = "AI Anode for Mac.app"
+BUNDLE_ID = "org.inspekhome.aianode"
 
 
 def run(*args, capture=False, **kwargs):
@@ -159,12 +159,12 @@ def finish_release(stage, state, profile, timeout, output):
     # an extracted copy of exactly the archive that will be distributed.
     with tempfile.TemporaryDirectory(prefix="verified-", dir=stage) as temporary:
         final = Path(temporary)
-        archive = final / f"HomeKanBan-for-Mac-v{state['version']}-AppleSilicon-Notarized.zip"
+        archive = final / f"AI-Anode-for-Mac-v{state['version']}-AppleSilicon-Notarized.zip"
         run("/usr/bin/ditto", "-c", "-k", "--keepParent", app, archive)
         extracted = final / "extracted"
         run("/usr/bin/ditto", "-x", "-k", archive, extracted)
         verify_gatekeeper(extracted / APP_NAME, state["teamId"])
-        receipt = {"product": "HomeKanBan for Mac", "version": state["version"],
+        receipt = {"product": "AI Anode for Mac", "version": state["version"],
                    "arch": "arm64", "minimumMacOS": "13.5", "archive": archive.name,
                    "sha256": digest(archive), "signing": "Developer ID Application",
                    "teamId": state["teamId"], "notarized": True, "stapled": True,
@@ -221,7 +221,7 @@ def main():
             # Authenticate before downloading/building; secret values stay in Keychain.
             notary(args.keychain_profile, "history")
             version, source_hash = source_digest()
-            stage = Path(tempfile.mkdtemp(prefix="homekanban-notarize-"))
+            stage = Path(tempfile.mkdtemp(prefix="ai-anode-notarize-"))
             print(f"Preserved local staging folder: {stage}", flush=True)
             app = stage / "native" / APP_NAME
             run(sys.executable, SOURCE / "scripts/build-macos-local.py",
@@ -230,7 +230,7 @@ def main():
                 raise ValueError("Source changed during the build. Start a new release from stable source.")
             # Complete metadata BEFORE signing. Notarization is recorded outside
             # the bundle after acceptance so sealed resources are never edited.
-            metadata = {"product": "HomeKanBan for Mac", "version": version,
+            metadata = {"product": "AI Anode for Mac", "version": version,
                         "platform": "darwin", "arch": "arm64", "minimumMacOS": "13.5",
                         "distribution": "developer-id-candidate", "sourceSHA256": source_hash,
                         "notarizationReceipt": "See the external release BUILD-INFO.json"}

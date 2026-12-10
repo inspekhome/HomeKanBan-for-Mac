@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {createApp}=require('../app/server'),{categories}=require('../app/seed');
-const token='fe'.repeat(32),headers={'X-Solo-Token':token,'Content-Type':'application/json'};
+const token='fe'.repeat(32),headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'};
 const snapshots=dir=>fs.existsSync(path.join(dir,'backups'))?fs.readdirSync(path.join(dir,'backups')).filter(n=>n.endsWith('.json')).map(n=>JSON.parse(fs.readFileSync(path.join(dir,'backups',n),'utf8'))).sort((a,b)=>a.revision-b.revision):[];
 async function context(){
  const dir=fs.mkdtempSync(path.resolve('work/save-efficiency-'));let time=Date.UTC(2026,10,30);

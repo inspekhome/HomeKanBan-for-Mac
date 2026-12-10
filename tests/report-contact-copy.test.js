@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
 const source=fs.readFileSync(require.resolve('../app/public/app.js'),'utf8').replace(/boot\(\)\.catch\(err=>[\s\S]*$/,'');
 const nodes=new Map(),writes=[],messages=[],dialogs=[];
 const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',style:{},addEventListener(){},focus(){},select(){}});return nodes.get(id)};
-const ctx=vm.createContext({document:{querySelector:node,getElementById:node,addEventListener(){}},window:{addEventListener(){}},navigator:{clipboard:{writeText:async text=>writes.push(text)}},structuredClone});
+const ctx=vm.createContext({crypto:require('node:crypto'),document:{querySelector:node,getElementById:node,addEventListener(){}},window:{addEventListener(){}},navigator:{clipboard:{writeText:async text=>writes.push(text)}},structuredClone});
 vm.runInContext(source+`;toast=t=>messages.push(t);modal=h=>dialogs.push(h);route='editor';currentId='test';state={reports:[{id:'test',address:'Saved address',client:'Saved client',email:'saved@example.com'}]};globalThis.h={copy:copyReportField,field:reportContactField};`,Object.assign(ctx,{messages,dialogs}));
 test('report contact copy uses current values and supports a safe manual fallback',async()=>{
  for(const [key,text] of Object.entries({address:'123 Example Road, Example City, MD 20000',client:'Updated client',email:'updated@example.com'})){node('report-field-'+key).value=text;await ctx.h.copy(key);assert.equal(writes.at(-1),text)}

@@ -13,7 +13,7 @@ async function start(dataDir,barrier,delay=0){
 test('independent servers cannot overwrite a newer workspace revision',async()=>{
  const dataDir=fs.mkdtempSync(path.resolve('work/concurrent-save-')),barrier=new SharedArrayBuffer(8),servers=[];
  try{
-  servers.push(await start(dataDir,barrier));servers.push(await start(dataDir,barrier,100));const headers={'X-Solo-Token':token,'Content-Type':'application/json'};
+  servers.push(await start(dataDir,barrier));servers.push(await start(dataDir,barrier,100));const headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'};
   const states=await Promise.all(servers.map(async({url},i)=>{const data=await(await fetch(url+'/api/state',{headers})).json();data.state.profile.name='Writer '+i;return {state:data.state,revision:data.revision};}));
   const responses=await Promise.all(servers.map(({url},i)=>fetch(url+'/api/state',{method:'PUT',headers,body:JSON.stringify(states[i])})));
   assert.deepEqual(responses.map(r=>r.status).sort(),[200,409]);
