@@ -64,7 +64,8 @@ def source_digest():
 
 
 def verify_signed(app, team):
-    requirement = f'anchor apple generic and certificate leaf[subject.OU] = "{team}"'
+    # A leading '=' tells codesign to parse an inline requirement, not a file.
+    requirement = f'=anchor apple generic and certificate leaf[subject.OU] = "{team}"'
     for target in (app / "Contents/MacOS/node", app):
         run("/usr/bin/codesign", "--verify", "--strict", "--deep", "-R", requirement, target)
         details = run("/usr/bin/codesign", "-d", "--verbose=4", target, capture=True).stderr
