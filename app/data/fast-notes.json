@@ -1,0 +1,210 @@
+[
+  {
+    "title": "caulk is needed at exterior wall intersections with windows, doors, trim, and ot",
+    "category": "Notes",
+    "text": "caulk is needed at exterior wall intersections with windows, doors, trim, and other siding components and penetrations. The rot wood trims or board, if any, should be repaired or replaced first. This is important to prevent rain and pest penetration through the exterior wall surface;",
+    "textRuns": [
+      {
+        "text": "caulk",
+        "bold": true,
+        "color": "#b42318"
+      },
+      {
+        "text": " is needed at exterior wall intersections with windows, doors, trim, and other siding components and penetrations. The rot wood trims or board, if any, should be repaired or replaced first. This is important to prevent rain and pest penetration through the exterior wall surface;"
+      }
+    ],
+    "background": "blue"
+  },
+  {
+    "title": "dryer’s vent is clogged. Extensive lint is noted inside the dryer’s vent wall co",
+    "category": "Notes",
+    "text": "dryer’s vent is clogged. Extensive lint is noted inside the dryer’s vent wall cover. Clean this dryer vent as needed;",
+    "textRuns": [
+      {
+        "text": "dryer’s vent",
+        "bold": true,
+        "color": "#b42318"
+      },
+      {
+        "text": " is clogged. Extensive lint is noted inside the dryer’s vent wall cover. Clean this dryer vent as needed;"
+      }
+    ],
+    "background": "pink"
+  },
+  {
+    "title": "the underground storm drainage system or storm drain system is beyond the scope ",
+    "category": "Notes",
+    "text": "the underground storm drainage system or storm drain system is beyond the scope of this home inspection. Check with owner or evaluate by a landscape professional/contractor is needed; (The underground drainage system is important and needs regular check and service. A clogged under ground drain - especially from downspout extension pipe may result in wet base.)",
+    "textRuns": [
+      {
+        "text": "the "
+      },
+      {
+        "text": "underground storm",
+        "bold": true,
+        "color": "#b42318"
+      },
+      {
+        "text": " drainage system or storm drain system is beyond the scope of this home inspection. Check with owner or evaluate by a landscape professional/contractor is needed; (The underground drainage system is important and needs regular check and service. A clogged under ground drain - especially from downspout extension pipe may result in wet base.)"
+      }
+    ],
+    "background": "white"
+  },
+  {
+    "title": "hairline cracks are observed on the concrete foundation wall around this house. ",
+    "category": "Notes",
+    "text": "hairline cracks are observed on the concrete foundation wall around this house. The cracks are less than 1/4 inch wide, which is not a structural concern. The wall surface is straight. No sign of movement is observed at this inspection. No water intrusion is found in the basement. Attention in the future is recommended;",
+    "textRuns": [
+      {
+        "text": "hairline cracks",
+        "bold": true,
+        "color": "#b42318"
+      },
+      {
+        "text": " are observed on the concrete foundation wall around this house. The cracks are less than 1/4 inch wide, which is not a structural concern. The wall surface is straight. No sign of movement is observed at this inspection. No water intrusion is found in the basement. Attention in the future is recommended;"
+      }
+    ],
+    "background": "green"
+  },
+  {
+    "title": "the old smoke and CO - carbon monoxide - detectors should be replaced. New Smoke",
+    "category": "Notes",
+    "text": "the old smoke and CO - carbon monoxide - detectors should be replaced. New Smoke Detector Law starts in 2018; (Smoke and CO detectors are required one on each floor level at least. Check your local jurisdiction is needed.)",
+    "textRuns": [
+      {
+        "text": "the "
+      },
+      {
+        "text": "old smoke and CO",
+        "bold": true,
+        "color": "#b42318"
+      },
+      {
+        "text": " - carbon monoxide - detectors should be replaced. New Smoke Detector Law starts in 2018; (Smoke and CO detectors are required one on each floor level at least. Check your local jurisdiction is needed.)"
+      }
+    ],
+    "background": "yellow"
+  },
+  {
+    "title": "handrail baluster spacing is too big - more than 4 inches, which is not up to be",
+    "category": "Notes",
+    "text": "handrail baluster spacing is too big - more than 4 inches, which is not up to be current building code/standard. Evaluate or upgrade by a licensed contractor is recommended;",
+    "textRuns": [
+      {
+        "text": "handrail baluster spacing is too big - more than "
+      },
+      {
+        "text": "4 inches",
+        "bold": true,
+        "color": "#b42318"
+      },
+      {
+        "text": ", which is not up to be current building code/standard. Evaluate or upgrade by a licensed contractor is recommended;"
+      }
+    ],
+    "background": "white"
+  },
+  {
+    "title": "on the roof, the vent stack boot rubber seal is corroded. Repair by a licensed r",
+    "category": "Notes",
+    "text": "on the roof, the vent stack boot rubber seal is corroded. Repair by a licensed roofer is needed; (Check all the vent stack boots as needed, they were installed in the same time.)",
+    "textRuns": [
+      {
+        "text": "on the roof, the "
+      },
+      {
+        "text": "vent stack",
+        "bold": true,
+        "color": "#b42318"
+      },
+      {
+        "text": " boot rubber seal is corroded. Repair by a licensed roofer is needed; (Check all the vent stack boots as needed, they were installed in the same time.)"
+      }
+    ],
+    "background": "pink"
+  },
+  {
+    "title": "this house has old iron sewer line system, which is more than 40 years old. No b",
+    "category": "Notes",
+    "text": "this house has old iron sewer line system, which is more than 40 years old. No back-up flow is found at this home inspection. But a camera sewer line inspection is recommended; (The underground plumbing system is beyond the scope of this home inspection.)",
+    "textRuns": [
+      {
+        "text": "this house has old "
+      },
+      {
+        "text": "iron sewer",
+        "bold": true,
+        "color": "#b42318"
+      },
+      {
+        "text": " line system, which is more than 40 years old. No back-up flow is found at this home inspection. But a camera sewer line inspection is recommended; (The underground plumbing system is beyond the scope of this home inspection.)"
+      }
+    ],
+    "background": "green"
+  },
+  {
+    "title": "Several wall switches in the rooms and bedrooms appear to control wall outlets. ",
+    "category": "Notes",
+    "text": "Several wall switches in the rooms and bedrooms appear to control wall outlets. However, these outlets are not easily accessible due to obstructions from storage or furniture. It is recommended to conduct a further evaluation;",
+    "textRuns": [
+      {
+        "text": "Several "
+      },
+      {
+        "text": "wall switches",
+        "bold": true,
+        "color": "#b42318"
+      },
+      {
+        "text": " in the rooms and bedrooms appear to control wall outlets. However, these outlets are not easily accessible due to obstructions from storage or furniture. It is recommended to conduct a further evaluation;"
+      }
+    ],
+    "background": "yellow"
+  },
+  {
+    "title": "the outside hose bib faucets are NOT winterized at the time of this inspection. ",
+    "category": "Notes",
+    "text": "the outside hose bib faucets are NOT winterized at the time of this inspection. No sign of leak is found at this inspection. But winterize the outside water faucet ASAP is recommended before cold weather coming;",
+    "textRuns": [
+      {
+        "text": "the outside hose bib faucets are "
+      },
+      {
+        "text": "NOT winterized",
+        "bold": true,
+        "color": "#b42318"
+      },
+      {
+        "text": " at the time of this inspection. No sign of leak is found at this inspection. But winterize the outside water faucet "
+      },
+      {
+        "text": "ASAP",
+        "bold": true,
+        "color": "#b42318"
+      },
+      {
+        "text": " is recommended before cold weather coming;"
+      }
+    ],
+    "background": "pink"
+  },
+  {
+    "title": "the outdoor hose bib shut-off valves are unmarked or unlabeled, it’s important t",
+    "category": "Notes",
+    "text": "the outdoor hose bib shut-off valves are unmarked or unlabeled, it’s important to locate them before winterizing or making repairs. Many older homes have a separate shut-off valve for the outdoor faucet, but newer “freezing-free” models may not. Check with owner or consult with a plumber as needed;",
+    "textRuns": [
+      {
+        "text": "the outdoor hose bib "
+      },
+      {
+        "text": "shut-off valves",
+        "bold": true,
+        "color": "#b42318"
+      },
+      {
+        "text": " are unmarked or unlabeled, it’s important to locate them before winterizing or making repairs. Many older homes have a separate shut-off valve for the outdoor faucet, but newer “freezing-free” models may not. Check with owner or consult with a plumber as needed;"
+      }
+    ],
+    "background": "white"
+  }
+]
