@@ -139,7 +139,10 @@
     "tests/helpers/secret-protector.cjs",
     "app/system-template-upgrade.js",
     "tests/system-template-upgrade.test.js",
-    "tests/fixtures/system-template-v0.18.99.json"
+    "tests/fixtures/system-template-v0.18.99.json",
+    "scripts/build-macos-release.py",
+    "scripts/macos/node-release.entitlements.plist",
+    "tests/test_macos_release.py"
   ],
   "format": 1
 }

@@ -28,6 +28,84 @@ In the GitHub repository, open **Releases > Draft a new release**. Choose a vers
 
 Do not upload the installed data folder, old development ZIPs, `work`, screenshots of real reports, `.env`, credentials, databases, report HTML/PDF exports or backups. The release ZIP must have `LICENSE`, `THIRD_PARTY_NOTICES.md` and `runtime/LICENSE.txt`.
 
+## Mac signed and notarized download
+
+The published `v0.18.99-mac.1` preview has an ad-hoc local signature and is not
+notarized. Its Apple verification warning cannot be fixed by changing a filename,
+uploading the same ZIP again, or editing application JavaScript. Build and publish
+a new Developer ID-signed, Apple-accepted package with the workflow below.
+
+Prerequisites on an Apple Silicon Mac:
+
+1. Apple Developer Program membership and a **Developer ID Application** signing
+   identity, including its private key, in the local Keychain. In Xcode, use
+   **Settings > Apple Accounts (or Accounts) > team > Manage Certificates > + >
+   Developer ID Application**. Apple requires the Account Holder role to create
+   a local Developer ID certificate. If the identity was created on another Mac,
+   import the certificate with its private key, not just a downloaded `.cer`.
+2. Xcode or current Command Line Tools providing `swiftc`, `notarytool` and `stapler`.
+3. An authenticated notarytool profile in Keychain. Create it interactively with
+   `xcrun notarytool store-credentials HomeKanBan-notary`, supplying the enrolled
+   account, Team ID and app-specific password when prompted. Do not place secrets
+   in source files, command history, chat or GitHub assets.
+
+Find the identity's fingerprint with `security find-identity -v -p codesigning`,
+then build from stable, reviewed source:
+
+```sh
+python3 scripts/build-macos-release.py \
+  --identity 'DEVELOPER_ID_CERTIFICATE_SHA1' \
+  --keychain-profile HomeKanBan-notary \
+  --output dist/HomeKanBan-for-Mac-notarized
+```
+
+The script verifies the pinned Node archive, builds a fresh native app in local
+temporary storage, replaces Node's upstream debug entitlements with only
+`com.apple.security.cs.allow-jit`, and signs Node before the app using Developer ID,
+hardened runtime and secure timestamps. It runs the native launcher smoke test
+with synthetic data before submitting. The Swift launcher gets no JIT entitlement.
+
+Only Apple's **Accepted** status and accepted log permit the workflow to continue.
+It staples the app, validates the ticket and checks Gatekeeper. It then creates
+the final ZIP and repeats signature, ticket and Gatekeeper checks on an extracted
+copy. `BUILD-INFO.json` and `SHA256SUMS.txt` accompany that verified ZIP. There is
+no release output on a rejected submission; an intermediate local ZIP is never a
+release artifact. No quarantine attributes or system security settings are changed.
+
+If Apple takes longer than the default 30-minute wait or a check fails, the script
+prints a preserved local staging folder. Once `release-state.json` exists, resume
+the same submission, without uploading it again:
+
+```sh
+python3 scripts/build-macos-release.py \
+  --resume '/path/printed/by/the/script' \
+  --keychain-profile HomeKanBan-notary \
+  --output dist/HomeKanBan-for-Mac-notarized
+```
+
+The staging folder contains diagnostics and intermediate builds; keep it private
+and do not attach it to GitHub. Fix rejected code in source and start a fresh build.
+If upload was attempted but its response was lost, the script stops rather than
+uploading again. Find the matching upload using
+`xcrun notarytool history --keychain-profile HomeKanBan-notary`, then add
+`--recover-submission-id 'SUBMISSION_UUID'` to the resume command. The accepted
+Apple log must identify the exact submitted ZIP checksum. Resume also verifies
+the sealed app's code hash, which remains stable when its ticket is stapled.
+Run `python3 -m unittest discover -s tests -p 'test_macos_release.py'` to verify
+release failure handling without credentials. Actual Developer ID and Apple
+notarization still require a real release run; mocked tests cannot establish them.
+
+Publish the final ZIP, receipt and checksum as a **new** release in
+[inspekhome/HomeKanBan-for-Mac](https://github.com/inspekhome/HomeKanBan-for-Mac),
+along with the manifest-approved source archive. Preserve the old preview's honest
+signing status. Verify a browser download on a separate Mac before calling the
+release fully tested. A normal Internet download confirmation can still appear;
+notarization avoids the unidentified/unverified developer block, not every prompt.
+
+Apple references: [Developer ID certificates](https://developer.apple.com/help/account/certificates/create-developer-id-certificates),
+[notarization requirements](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution),
+[custom workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow).
+
 ## Release verification
 
 1. Run the tests from a fresh extracted source archive. Use synthetic report data.

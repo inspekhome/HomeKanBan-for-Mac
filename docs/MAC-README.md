@@ -15,9 +15,20 @@ The builder downloads and verifies the pinned official Node.js runtime, compiles
 the Swift launcher and creates an ad-hoc local signature. It also writes
 `HomeKanBan for Mac.app.zip`, a SHA-256 file and a build receipt under
 `dist/HomeKanBan-for-Mac-v0.18.99/` in the source project. This local signature
-is for development on this Mac. Distributing to other Macs without first-launch
-warnings requires Developer ID signing and Apple notarization; those are not
-performed by this builder. Do not turn off Gatekeeper or system security settings.
+is for development on this Mac. Distribution to other Macs requires Developer ID
+signing and Apple notarization to avoid the unverified-developer block; those are
+not performed by this local builder. A normal first-open Internet download
+confirmation may still appear for notarized apps. Do not turn off Gatekeeper or
+system security settings.
+
+For a verified public download, use the separate `scripts/build-macos-release.py`
+workflow documented in [Publishing](PUBLISHING.md#mac-signed-and-notarized-download).
+It requires a Developer ID Application certificate with its private key and a
+notarytool Keychain profile. It re-signs the embedded runtime, checks the native
+launcher, waits for Apple's acceptance, staples the ticket and assesses an
+extracted copy of the final ZIP. It never silently falls back to a local signature.
+The existing `v0.18.99-mac.1` preview remains unnotarized; adding the release script
+does not change a previously downloaded app.
 
 An existing output folder is never overwritten. After changing the source, use
 `python3 scripts/build-macos-local.py --output "dist/HomeKanBan-for-Mac-next" --app-output "$HOME/Applications/HomeKanBan for Mac-next.app"`
