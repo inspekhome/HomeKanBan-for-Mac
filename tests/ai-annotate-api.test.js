@@ -223,6 +223,35 @@ test('cleared annotation tombstone is strictly true, mutually exclusive with a c
  note.aiAnnotation={version:1,completed:true,runId:'next-pass',photoCount:1};assert.throws(()=>validateState(state));delete note.aiAnnotationCleared;assert.doesNotThrow(()=>validateState(state));
 });
 
+test('photo explanations and arrow labels survive storage, backup, restore, restart and escaped report export',async t=>{
+ const {app,request,dataDir}=await fixture(t),state=stateWithPhoto(),note=state.reports[0].findings[0],photo=note.photos[0];
+ const runId='explanation-persist',reason='The <toilet> is shown; looseness was reported in the Note, not visually verified.',label='Component reference: toilet & supply; function not visually verified.';
+ note.aiAnnotation={version:1,completed:true,runId,photoCount:2};photo.aiAnnotation={version:1,runId,status:'located',reason};
+ photo.editModel.shapes[0].aiRunId=runId;photo.editModel.shapes[0].label=label;
+ photo.editHistory=[{turns:0,shapes:structuredClone(photo.editModel.shapes)}];
+ note.photos.push({src:png,caption:'Unrelated view',aiAnnotation:{version:1,runId,status:'unlocated',reason:'No confident location in this photo.'}});
+ assert.equal((await request('/api/state','PUT',{revision:app.read().revision,state})).status,200);
+ const backup=(await request('/api/backup')).data;assert.deepEqual(backup.state.reports[0].findings[0].photos,note.photos);
+ assert.equal((await request('/api/restore','POST',{revision:app.read().revision,backup})).status,200);
+ await app.close();const reopened=createApp({dataDir,port:0});t.after(()=>reopened.close());
+ const report=reopened.read().state.reports[0];assert.deepEqual(report.findings[0].photos,note.photos);
+ const {reportHTML}=require('../app/report'),html=reportHTML(report);
+ assert.ok(html.includes('The &lt;toilet&gt; is shown;'));assert.ok(html.includes('toilet &amp; supply;'));assert.ok(html.includes('No confident location in this photo.'));assert.ok(!html.includes('The <toilet>'));
+ report.findings[0].photos[0].editModel.shapes=[];const removed=reportHTML(report);assert.ok(!removed.includes('Component reference: toilet'));assert.ok(!removed.includes('looseness was reported'));
+ report.findings[0].photos[0].editModel.shapes=structuredClone(photo.editModel.shapes);assert.ok(reportHTML(report).includes('looseness was reported'));
+});
+
+test('saved photo explanations reject malformed, oversized and foreign-pass data without changing legacy saves',()=>{
+ const state=stateWithPhoto(),note=state.reports[0].findings[0],photo=note.photos[0],runId='metadata-validation';
+ assert.doesNotThrow(()=>validateState(state));
+ note.aiAnnotation={version:1,completed:true,runId,photoCount:1};photo.aiAnnotation={version:1,runId,status:'located',reason:'Component reference only.'};photo.editModel.shapes[0].aiRunId=runId;photo.editModel.shapes[0].label='Component reference.';
+ assert.doesNotThrow(()=>validateState(state));
+ for(const change of [p=>p.aiAnnotation=null,p=>p.aiAnnotation.reason='',p=>p.aiAnnotation.reason='x'.repeat(1201),p=>p.aiAnnotation.reason={},p=>p.aiAnnotation.runId='foreign',p=>p.aiAnnotation.status='confirmed',p=>p.aiAnnotation.version=2,p=>p.aiAnnotation.extra='unexpected',p=>p.editModel.shapes[0].label='x'.repeat(161),p=>p.editModel.shapes[0].label={},p=>p.editModel.shapes[0].label='']){
+  const invalid=structuredClone(state);change(invalid.reports[0].findings[0].photos[0]);assert.throws(()=>validateState(invalid));
+ }
+ delete note.aiAnnotation;assert.throws(()=>validateState(state),'orphan photo explanations cannot be saved after clearing the pass');
+});
+
 
 test('provider timeout cancels the single request without retrying or returning partial suggestions',async()=>{
  let calls=0,aborted=false;

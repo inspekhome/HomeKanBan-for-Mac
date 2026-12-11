@@ -139,7 +139,8 @@ def build(args):
     for relative in ("Start-AI-Anode.command", "runtime/node"):
         (output / relative).chmod(0o755)
     info = {
-        "product": "AI Anode for Mac", "version": VERSION, "platform": "darwin", "arch": "arm64",
+        "product": "AI Anode for Mac", "version": VERSION, "macRelease": manifest.get("macRelease", VERSION),
+        "platform": "darwin", "arch": "arm64",
         "minimumMacOS": "13.5", "distribution": "portable-preview",
         "nodeVersion": NODE_VERSION, "runtimeArchive": RUNTIME_NAME,
         "runtimeArchiveSHA256": RUNTIME_SHA256, "nodeBinarySHA256": sha256(contents["bin/node"]),

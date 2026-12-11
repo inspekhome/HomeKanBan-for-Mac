@@ -2,11 +2,13 @@
 
 AI Anode for Mac `0.1.10-mac.1` is an **Apple Silicon preview**. On December 11, 2026, the user authorized publishing its source and existing installer to `inspekhome/HomeKanBan-for-Mac`. Publish it as a prerelease with an explicit unnotarized status. This authorization does not submit a new Apple notarization. Preserve the earlier HomeKanBan release and its history.
 
+On December 11, 2026, the user accepted the final `0.1.10-mac.2` repair build and explicitly authorized Developer ID signing and Apple notarization. The final result is recorded in the external release BUILD-INFO.json after Apple acceptance and ticket/Gatekeeper checks. No GitHub upload is part of this signing task. The existing public link still describes `mac.1`.
+
 ## Separate from the HomeKanBan candidate
 
 The earlier HomeKanBan for Mac application and its Apple notarization candidate belong to the original project. Do not replace their files, change their submission, attach this new build to their release, or treat any approval of that candidate as approval of AI Anode. An accepted signature or notarization result must correspond to the exact application being distributed.
 
-The current AI Anode build uses local ad-hoc signing. It is not an Apple-notarized public download. The inherited Developer ID/notarization helper is retained as reference source and is not part of this local workflow. There is no automatic publishing step.
+The local test archive remains ad-hoc signed. The separate release workflow uses Developer ID signing and Apple notarization. There is no automatic GitHub publishing step.
 
 ## Publication artifacts
 
@@ -28,4 +30,4 @@ Do not include property/client identifiers, photographs, selected inspection res
 
 ## Later notarized release
 
-A later Developer ID-signed, notarized AI Anode package must be independently verified and submitted after the user authorizes that work. Do not describe this preview as Apple-approved. Public release assets must omit local absolute paths, private test outputs, credentials and real inspection data. The installer published here is byte-identical to the tested local preview; publication-only documentation changes do not alter its application code.
+A later Developer ID-signed, notarized AI Anode package must be independently verified and submitted after the user authorizes that work. Do not describe this preview as Apple-approved. Public release assets must omit local absolute paths, private test outputs, credentials and real inspection data. The published `mac.1` installer remains the earlier tested preview. The local `mac.2` installer contains new application code and needs its own future release verification.

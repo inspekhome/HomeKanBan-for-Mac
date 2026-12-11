@@ -9,7 +9,7 @@ if [ ! -x "$PACKAGE_ROOT/runtime/node" ] || [ ! -f "$PACKAGE_ROOT/app/server.js"
   printf '%s\n' 'Extract the complete ZIP. Keep app and runtime beside this launch file.'
   exit 1
 fi
-printf '%s\n' 'AI Anode for Mac v0.1.10-mac.1 for Apple Silicon Mac' \
+printf '%s\n' 'AI Anode for Mac v0.1.10-mac.2 for Apple Silicon Mac' \
   'Keep this Terminal window open while using AI Anode for Mac.' \
   'Use Exit in AI Anode for Mac when finished. Your saved data remains on this Mac.'
 cd "$PACKAGE_ROOT"

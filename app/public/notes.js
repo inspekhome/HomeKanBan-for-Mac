@@ -1,6 +1,7 @@
 'use strict';
 // Accept previous HomeKanBan backups without flattening their editable marks.
 function photoEditorData(photo){return photo?.editModel?{version:1,model:photo.editModel,history:PhotoEditor.history(photo.editModel,photo.editHistory)}:photo?.editor?.version===1?photo.editor:null;}
+function photoAnnotationMarkup(photo,model){return PhotoEditor.annotationDetails(photo,model).map(line=>e(line)).join('<br>');}
 function commitPhotoEdit(photo,edit,src=edit.src){
  photo.src=src;
  if(edit.model&&Array.isArray(edit.history)){
@@ -26,6 +27,7 @@ const ReportPhotos=(()=>{
  function preview(s){
   for(const card of matchingCards(s)){
    const undo=card.querySelector('[data-report-photo="quick-undo"]');if(undo)undo.disabled=undoing.has(s.photo)||!PhotoEditor.canUndo((s.pending||photoEditorData(s.photo))?.model,(s.pending||photoEditorData(s.photo))?.history);
+   const details=card.querySelector('.photo-ai-details');if(details){details.innerHTML=photoAnnotationMarkup(s.photo,(sessions.get(card)?.pending||photoEditorData(s.photo))?.model);details.hidden=!details.innerHTML;}
    if(sessions.has(card))continue;const img=card.querySelector('.report-photo-surface img');if(img)img.src=s.photo.src;
   }
  }
@@ -40,6 +42,7 @@ const ReportPhotos=(()=>{
  }
  function update(s,edit){
   if(!isCurrent(s))return;s.pending=edit;
+  const details=s.card.querySelector('.photo-ai-details');if(details){details.innerHTML=photoAnnotationMarkup(s.photo,edit.model);details.hidden=!details.innerHTML;}
   if(isPending(s))ReportAI.refresh();else{s.r.status='draft';s.r.updated=new Date().toISOString();changed();}
  }
  function materialize(s){if(isCurrent(s)&&s.pending){const edit=s.pending;apply(s,edit);if(s.pending===edit)s.pending=null;}}
@@ -331,6 +334,8 @@ function refreshNotePhoto(photo,session=noteEditor){
   host.innerHTML=`<img draggable="false" src="${e(pending?.src||photo.src)}" alt="${e(photo.caption||'Inspection photograph '+(index+1))}">`;
   host.draggable=true;host.setAttribute('role','img');host.classList.remove('photo-inline-active');
  }
+ const details=card.querySelector('.photo-ai-details');if(details){details.innerHTML=photoAnnotationMarkup(photo,editor?.model);details.hidden=!details.innerHTML;}
+ refreshNoteAnnotationResults(session);
  inlinePhotoState(session,photo,{tool:'select',canUndo:PhotoEditor.canUndo(editor?.model,editor?.history),changed:!!pending});
 }
 function endInlinePhoto(session=noteEditor,discard=false,refresh=true){
@@ -342,11 +347,12 @@ function renderNotePhotos(){
  endInlinePhoto(noteEditor,false,false);
  const photos=noteEditor.draft.photos;
  const editTools=[['left','Rotate left 90°'],['right','Rotate right 90°'],['arrow','Draw arrow'],['line','Draw straight line'],['arrow-row','Draw arrow row'],['rect','Draw rectangle'],['circle','Draw circle'],['text','Add text']];
- $('#note-photos').innerHTML=photos.length?`<div class="note-photo-grid">${photos.map((ph,j)=>`<figure data-note-photo="${j}"><div class="note-photo-frame"><div class="note-photo-surface" data-note-photo-drag="${j}" draggable="true" tabindex="0" role="img" aria-label="Photo ${j+1}. Drag to reorder; Alt and arrow keys also move it." title="Drag this photo to change its order"><img draggable="false" src="${e(notePhotoSource(ph))}" alt="${e(ph.caption||'Inspection photograph '+(j+1))}"></div>${noteAction('remove-photo','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',`data-index="${j}" aria-label="Remove photo ${j+1}" title="Remove photo ${j+1}"`,'photo-remove')}</div><div class="note-photo-toolbar"><div class="note-photo-tools" role="group" aria-label="Edit photo ${j+1}">${editTools.map(([tool,label])=>noteAction('edit-photo',PhotoEditor.icon(tool),`data-index="${j}" data-tool="${tool}" aria-label="${label} on photo ${j+1}" title="${label}"`,'photo-icon '+(['left','right'].includes(tool)?'':'red-photo-tool'))).join('')}${noteAction('edit-photo',PhotoEditor.icon('undo'),`data-index="${j}" data-tool="undo" aria-label="Undo photo ${j+1} edit" title="Undo" ${notePhotoCanUndo(ph)?'':'disabled'}`,'photo-icon')}${noteAction('save-photo',PhotoEditor.icon('save'),`data-index="${j}" aria-label="Save photo ${j+1}" title="Save photo" ${noteEditor.photoDrafts?.has(ph)?'':'disabled'}`,'photo-icon')}</div></div></figure>`).join('')}${photos.length<30?`<div class="note-photo-add-slot${photos.length%2?'':' note-photo-add-compact'}">${noteAction('add-photos','<span>Click to add photos, or drop them here. JPG, PNG, WebP</span><span class="note-photo-limit">up to 30 photos.</span>','aria-label="Add photos or drop images here"','note-drop-hint')}</div>`:''}</div>`:noteAction('add-photos','<span>Click to add photos, or drop them here. JPG, PNG, WebP</span><span class="note-photo-limit">up to 30 photos.</span>','aria-label="Add photos or drop images here"','note-drop-hint');
+ $('#note-photos').innerHTML=photos.length?`<div class="note-photo-grid">${photos.map((ph,j)=>`<figure data-note-photo="${j}"><div class="note-photo-frame"><div class="note-photo-surface" data-note-photo-drag="${j}" draggable="true" tabindex="0" role="img" aria-label="Photo ${j+1}. Drag to reorder; Alt and arrow keys also move it." title="Drag this photo to change its order"><img draggable="false" src="${e(notePhotoSource(ph))}" alt="${e(ph.caption||'Inspection photograph '+(j+1))}"></div>${noteAction('remove-photo','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',`data-index="${j}" aria-label="Remove photo ${j+1}" title="Remove photo ${j+1}"`,'photo-remove')}</div><div class="note-photo-toolbar"><div class="note-photo-tools" role="group" aria-label="Edit photo ${j+1}">${editTools.map(([tool,label])=>noteAction('edit-photo',PhotoEditor.icon(tool),`data-index="${j}" data-tool="${tool}" aria-label="${label} on photo ${j+1}" title="${label}"`,'photo-icon '+(['left','right'].includes(tool)?'':'red-photo-tool'))).join('')}${noteAction('edit-photo',PhotoEditor.icon('undo'),`data-index="${j}" data-tool="undo" aria-label="Undo photo ${j+1} edit" title="Undo" ${notePhotoCanUndo(ph)?'':'disabled'}`,'photo-icon')}${noteAction('save-photo',PhotoEditor.icon('save'),`data-index="${j}" aria-label="Save photo ${j+1}" title="Save photo" ${noteEditor.photoDrafts?.has(ph)?'':'disabled'}`,'photo-icon')}</div></div><figcaption class="photo-ai-details help">${photoAnnotationMarkup(ph,notePhotoEdit(noteEditor,ph)?.model)}</figcaption></figure>`).join('')}${photos.length<30?`<div class="note-photo-add-slot${photos.length%2?'':' note-photo-add-compact'}">${noteAction('add-photos','<span>Click to add photos, or drop them here. JPG, PNG, WebP</span><span class="note-photo-limit">up to 30 photos.</span>','aria-label="Add photos or drop images here"','note-drop-hint')}</div>`:''}</div>`:noteAction('add-photos','<span>Click to add photos, or drop them here. JPG, PNG, WebP</span><span class="note-photo-limit">up to 30 photos.</span>','aria-label="Add photos or drop images here"','note-drop-hint');
+ refreshNoteAnnotationResults();
 }
 function notePhotoEdit(session,photo){const saved=photoEditorData(photo);return session.photoDrafts?.get(photo)||(saved?{model:saved.model,src:photo.src,history:PhotoEditor.history(saved.model,saved.history)}:null);}
 function notePhotoCanUndo(photo){const edit=notePhotoEdit(noteEditor,photo);return PhotoEditor.canUndo(edit?.model,edit?.history);}
-function setNotePhotoEdit(session,photo,edit){const prior=session.photoDrafts?.get(photo),originalSrc=prior?.originalSrc||photo.originalSrc;session.photoDrafts??=new Map();if(originalSrc)edit.originalSrc=originalSrc;session.photoDrafts.set(photo,edit);}
+function setNotePhotoEdit(session,photo,edit){const prior=session.photoDrafts?.get(photo),originalSrc=prior?.originalSrc||photo.originalSrc;session.photoDrafts??=new Map();if(originalSrc)edit.originalSrc=originalSrc;session.photoDrafts.set(photo,edit);refreshNoteAnnotationResults(session);const card=$(`#note-photos [data-note-photo="${session.draft.photos.indexOf(photo)}"]`),details=card?.querySelector('.photo-ai-details');if(details){details.innerHTML=photoAnnotationMarkup(photo,edit.model);details.hidden=!details.innerHTML;}}
 function commitNotePhoto(photo,edit){commitPhotoEdit(photo,edit);}
 function applyNotePhotoDrafts(session){
  const activePhoto=session.inlinePhoto?.photo;endInlinePhoto(session,false,false);
@@ -478,17 +484,24 @@ function noteAnnotationRun(session=noteEditor){
  if(!session?.draft.aiAnnotationCleared&&session?.draft.photos?.some(photo=>photo.originalSrc&&photo.editModel))return {version:1,completed:true,runId:'legacy-v0',photoCount:session.draft.photos.length};
  return null;
 }
+function refreshNoteAnnotationResults(session=noteEditor){
+ if(!session||session!==noteEditor)return;
+ const results=$('#note-annotation-results');if(!results)return;
+ results.textContent=session.draft.photos.flatMap((photo,index)=>{const details=PhotoEditor.annotationDetails(photo,notePhotoEdit(session,photo)?.model);return details.length?[`Photo ${index+1}: ${photo.aiAnnotation.status==='unlocated'?'Unable to locate. ':''}${details.join(' ')}`]:[];}).join('\n');
+ results.hidden=!results.textContent;
+}
 function updateNoteAnnotationControls(){
+ refreshNoteAnnotationResults();
  const session=noteEditor,button=$('#note-dialog [data-note-action="ai-annotate"]'),clear=$('#note-dialog [data-note-action="clear-ai-annotate"]'),complete=!!noteAnnotationRun(session);
  if(!button)return;
  button.disabled=!!session?.annotationBusy||!!session?.aiBusy||complete;button.textContent=session?.annotationBusy?'Locating…':'✧ AI Annotate';button.setAttribute('aria-busy',String(!!session?.annotationBusy));
  button.title=session?.annotationBusy?'AI is processing this Note. Please wait; the square button cancels.':complete?'Already processed. Use Clear AI arrows to run again.':'Find the issues described in this Note in all its photos';
  if(clear){const cancelling=!!session?.annotationBusy&&!session.annotationClearing;clear.disabled=!!session?.annotationClearing||!!session?.aiBusy||(!cancelling&&!complete);clear.setAttribute('aria-label',cancelling?'Cancel AI annotation':'Clear AI arrows');clear.title=cancelling?'Cancel AI annotation':'Clear AI arrows';clear.innerHTML=cancelling?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10a6 6 0 0 1 0 12M4 9l6-6M4 9l6 6"/></svg>';}
 }
-function photoSnapshot(session){return session.draft.photos.map((photo,index)=>{const edit=notePhotoEdit(session,photo);return {photo,id:'photo-'+(index+1),src:session.photoDrafts?.get(photo)?.src||photo.src,edit,stamp:JSON.stringify(edit),saved:{src:photo.src,...(photo.originalSrc?{originalSrc:photo.originalSrc}:{}),...(photo.editModel?{editModel:clone(photo.editModel),editHistory:clone(photo.editHistory||[])}:{})}};});}
+function photoSnapshot(session){return session.draft.photos.map((photo,index)=>{const edit=notePhotoEdit(session,photo);return {photo,id:'photo-'+(index+1),src:session.photoDrafts?.get(photo)?.src||photo.src,edit,stamp:JSON.stringify(edit),annotation:JSON.stringify(photo.aiAnnotation),saved:{src:photo.src,...(photo.originalSrc?{originalSrc:photo.originalSrc}:{}),...(photo.editModel?{editModel:clone(photo.editModel),editHistory:clone(photo.editHistory||[])}:{})}};});}
 function annotationSnapshotCurrent(session,text,photos){
  if(noteEditor!==session||session.busy||session.inlinePhoto||readWording($('#note-text')).text!==text||session.draft.photos.length!==photos.length)return false;
- return photos.every((p,index)=>session.draft.photos[index]===p.photo&&(session.photoDrafts?.get(p.photo)?.src||p.photo.src)===p.src&&JSON.stringify(notePhotoEdit(session,p.photo))===p.stamp);
+ return photos.every((p,index)=>session.draft.photos[index]===p.photo&&(session.photoDrafts?.get(p.photo)?.src||p.photo.src)===p.src&&JSON.stringify(notePhotoEdit(session,p.photo))===p.stamp&&JSON.stringify(p.photo.aiAnnotation)===p.annotation);
 }
 function setNoteAnnotationDisclosure(session,cfg){
  if(noteEditor!==session)return;
@@ -544,11 +557,10 @@ async function annotateNote(){
   noteHint(`Matching the Note's issues across all ${photos.length} photos together…`);
   const result=await api('/api/ai-annotate','POST',request,{signal:controller.signal});
   if(!current()){if(noteEditor===session&&!controller.signal.aborted)noteHint('The Note or photos changed while AI was working. Your latest edits were kept; no AI arrows were applied.');return;}
-  const rows=noteAnnotationResults(result,photos),edits=[],summaries=[];
+  const rows=noteAnnotationResults(result,photos),edits=[];
   for(let index=0;index<photos.length;index++){
    if(!current()){if(noteEditor===session)noteHint('The Note or photos changed. Your latest edits were kept; no AI arrows were applied.');return;}
    const p=photos[index],row=rows[index];
-   summaries.push(`Photo ${index+1}: ${row.status==='located'?row.arrows.length+' suggested arrow'+(row.arrows.length===1?'':'s'):'Unable to locate'}. ${row.reason}`);
    if(row.status==='located'){
     const edit=await PhotoEditor.annotate(p.src,row.arrows,p.edit?.model,p.edit?.history,runId);
     edits.push({photo:p.photo,edit:{...edit,originalSrc:p.edit?.originalSrc||p.photo.originalSrc||p.edit?.model?.src||p.src}});
@@ -556,10 +568,11 @@ async function annotateNote(){
   }
   if(!current()){if(noteEditor===session&&!controller.signal.aborted)noteHint('The Note or photos changed. Your latest edits were kept; no AI arrows were applied.');return;}
   for(const item of edits)session.photoDrafts.set(item.photo,item.edit);
+  photos.forEach((p,index)=>{const row=rows[index];p.photo.aiAnnotation={version:1,runId,status:row.status,reason:row.reason};});
   // Successful no-location results are also completed passes, so repeated clicks never send again.
   session.draft.aiAnnotation={version:1,completed:true,runId,photoCount:photos.length};delete session.draft.aiAnnotationCleared;
-  if(edits.length)renderNotePhotos();
-  const results=$('#note-annotation-results');results.textContent=summaries.join('\n');results.hidden=false;
+  renderNotePhotos();
+  refreshNoteAnnotationResults(session);
   noteHint(edits.length?'One AI pass is complete. Review the arrows, then select '+(session.existing?'Update note':'Add note')+'. Use the square Clear AI arrows button before trying again.':'One AI pass is complete. No confident locations were found and no arrows were added. Use Clear AI arrows before trying again.');
  }catch(error){if(noteEditor===session)noteHint(controller.signal.aborted?'AI Annotate cancelled. No suggestions were applied. The provider may have received photos already sent.':error.message);}
  finally{session.annotationBusy=false;if(session.annotationController===controller)delete session.annotationController;if(noteEditor===session)updateNoteAIControls();}
@@ -587,6 +600,7 @@ async function clearNoteAIAnnotations(){
    if(!unchanged()){if(noteEditor===session)noteHint('The Note or photos changed. Nothing was cleared.');return;}
    for(const item of cleaned)setNotePhotoEdit(session,item.photo,item.edit);
   }
+  for(const {photo} of photos)if(photo.aiAnnotation?.runId===run.runId)delete photo.aiAnnotation;
   delete session.draft.aiAnnotation;delete session.annotationUndo;
   // Original preservation alone is legacy evidence; record that this modern pass was cleared.
   session.draft.aiAnnotationCleared=true;

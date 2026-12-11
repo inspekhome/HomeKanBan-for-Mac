@@ -1,5 +1,6 @@
 'use strict';
 const Wording=require('./public/wording');
+const PhotoEditor=require('./public/photo-editor');
 const {family,reportFontCSS}=require('./fonts');
 const {categories,ratings}=require('./seed');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -10,7 +11,7 @@ function reportHTML(r){
  const reference=f=>{const section=r.sections.find(s=>s.id===f.sectionId),item=section?.items.find(i=>i.id===f.itemId);return item?{section,item}:null;};
  const context=f=>{if(f.origin==='summary')return 'Summary note';const ref=reference(f);return ref?`${ref.section.name} / ${ref.item.name}`:'Other observations';};
  const number=f=>String(findings.indexOf(f)+1).padStart(2,'0');
- const photos=f=>f.photos?.length?`<div class="photos">${f.photos.map(ph=>`<figure>${image(ph.src,ph.caption||'Inspection photograph')}${ph.caption?`<figcaption>${text(ph.caption)}</figcaption>`:''}</figure>`).join('')}</div>`:'<p class="muted">No photos attached.</p>';
+ const photos=f=>f.photos?.length?`<div class="photos">${f.photos.map(ph=>`<figure>${image(ph.src,ph.caption||'Inspection photograph')}${ph.caption||PhotoEditor.annotationDetails(ph).length?`<figcaption>${ph.caption?`<div>${text(ph.caption)}</div>`:''}${PhotoEditor.annotationDetails(ph).length?`<div class="photo-ai-details">${PhotoEditor.annotationDetails(ph).map(text).join('<br>')}</div>`:''}</figcaption>`:''}</figure>`).join('')}</div>`:'<p class="muted">No photos attached.</p>';
  const sourceLabel=f=>f.origin==='summary'?'Summary note':reference(f)?.section.name||'Other observations';
  const customTitle=f=>f.location&&f.location!==context(f)?f.location:'';
  const sourceBadge=f=>f.origin==='summary'?`<span class="note-source" title="Source: Summary note">${esc(sourceLabel(f))}</span>`:`<a class="note-source note-source-link" href="#check-finding-${esc(f.id)}" title="${esc('Go to '+context(f)+' in System Checks')}">${esc(sourceLabel(f))}</a>`;

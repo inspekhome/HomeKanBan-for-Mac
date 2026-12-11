@@ -5,7 +5,7 @@ import Darwin
 
 let noOpen = CommandLine.arguments.contains("--no-open")
 let productName = "AI Anode for Mac"
-let productVersion = "0.1.10-mac.1"
+let productVersion = "0.1.10-mac.2"
 let bundleIdentifier = "org.inspekhome.aianode"
 
 func showFailure(_ message: String, logURL: URL? = nil) {
@@ -60,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let port: Int
     let token: String
     var quitting = false
+    var quitRecoveryToken: String?
     var reopenProcesses = [Process]()
 
     init(server: Process, runtime: URL, serverFile: URL, resources: URL,
@@ -128,7 +129,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         request.timeoutInterval = 25
         request.setValue(token, forHTTPHeaderField: "X-AI-Anode-Token")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = Data("{}".utf8)
+        let body = quitRecoveryToken.map { ["recoveryToken": $0] } ?? [:]
+        quitRecoveryToken = nil
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         // Browser clients confirm drafts and saves first. A timeout or refusal
         // leaves both the native app and server running; no process is killed.
         URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
@@ -144,8 +147,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 sender.reply(toApplicationShouldTerminate: false)
                 var message = "The workspace could not confirm a safe quit. Open Workspace, finish or cancel pending edits, then use Exit AI Anode."
                 if let data = data, data.count < 32768,
-                   let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                   let detail = body["error"] as? String, !detail.isEmpty { message = detail }
+                   let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                    if let detail = body["error"] as? String, !detail.isEmpty { message = detail }
+                    if let recovery = body["recovery"] as? [String: Any],
+                       let token = recovery["token"] as? String,
+                       let count = recovery["windowCount"] as? Int {
+                        let alert = NSAlert()
+                        alert.alertStyle = .warning
+                        alert.messageText = "Recover and Quit?"
+                        alert.informativeText = "\(count) workspace window(s) did not respond. If any AI Anode window is still open, cancel and save or close its edits first. If the browser crashed or the window is already closed, you can recover and quit.\n\nUnsaved edits in unresponsive windows may be lost. Your saved reports will be kept."
+                        alert.addButton(withTitle: "Cancel")
+                        alert.addButton(withTitle: "Recover and Quit")
+                        NSApplication.shared.activate(ignoringOtherApps: true)
+                        if alert.runModal() == .alertSecondButtonReturn {
+                            self.quitRecoveryToken = token
+                            sender.terminate(nil)
+                        }
+                        return
+                    }
+                }
                 if error != nil { message += " The application has been left running." }
                 showFailure(message)
             }

@@ -27,6 +27,20 @@ LISTING = f'  1) {IDENTITY} "{CERT_NAME}"\n     1 valid identities found\n'
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_release_version_uses_mac_build_identity_with_base_version_fallback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder)
+            (source / "scripts").mkdir()
+            (source / "app.txt").write_text("approved application")
+            manifest = {"version": "0.1.10", "macRelease": "0.1.10-mac.2", "files": ["app.txt"]}
+            (source / "scripts/public-files.json").write_text(json.dumps(manifest))
+            with patch.object(release, "SOURCE", source):
+                version, fingerprint = release.source_digest()
+                self.assertEqual(version, "0.1.10-mac.2")
+                manifest.pop("macRelease")
+                (source / "scripts/public-files.json").write_text(json.dumps(manifest))
+                self.assertEqual(release.source_digest(), ("0.1.10", fingerprint))
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="homekanban-release-test-")
         self.addCleanup(self.temporary.cleanup)

@@ -4,9 +4,9 @@ const {createApp}=require('../app/server');
 const token='da'.repeat(32),headers={'X-AI-Anode-Token':token,'Content-Type':'application/json'};
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function within(promise,ms=2000){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('Native quit test timed out')),ms))]);}finally{clearTimeout(timer);}}
-async function fixture(t,timeout=180){
+async function fixture(t,timeout=180,options={}){
  fs.mkdirSync(path.resolve('work'),{recursive:true});
- const dataDir=fs.mkdtempSync(path.resolve('work/native-quit-')),app=createApp({dataDir,port:0,sessionToken:token,nativeQuitTimeoutMs:timeout}),url=await app.start();
+ const dataDir=fs.mkdtempSync(path.resolve('work/native-quit-')),app=createApp({dataDir,port:0,sessionToken:token,nativeQuitTimeoutMs:timeout,...options}),url=await app.start();
  t.after(()=>app.close());
  const request=async(route,body={},extra={})=>{const response=await fetch(url+route,{method:'POST',headers,body:JSON.stringify(body),...extra});return {status:response.status,data:await response.json()};};
  const client=(clientId,action='register',requestId)=>request('/api/native-client',{clientId,action,...(requestId?{requestId}:{})});
@@ -80,4 +80,45 @@ test('an accepted incomplete save drains before native quit closes SQLite',async
  assert.equal((await within(quit)).status,200);await within(ended);await closed(f.app);assert.match(response,/HTTP\/1\.1 200/);
  const reopened=createApp({dataDir:f.dataDir,port:0});try{assert.equal(reopened.read().state.profile.name,'Synthetic accepted before native quit');}finally{await reopened.close();}
  }finally{socket.destroy();}
+});
+
+test('explicit recovery clears only a crashed window and still saves through the reopened window',async t=>{
+ const f=await fixture(t,120),before=f.app.read();await f.client('crashed-window');await f.client('reopened-window');
+ const first=f.request('/api/native-quit'),id=await requestId(f.client,'reopened-window');await f.client('reopened-window','ready',id);
+ const refused=await within(first);assert.equal(refused.status,409);assert.equal(refused.data.recovery.windowCount,1);
+ assert.equal(f.app.server.listening,true);assert.deepEqual(f.app.read(),before,'the timeout alone never discards the stale client or changes reports');
+ let finished=false;const retry=f.request('/api/native-quit',{recoveryToken:refused.data.recovery.token}).then(r=>{finished=true;return r;});
+ const next=await requestId(f.client,'reopened-window');assert.notEqual(next,id);await pause(10);assert.equal(finished,false);
+ assert.equal((await f.client('crashed-window','poll')).status,404);
+ const state=f.app.read();state.state.profile.name='Saved by reopened workspace';
+ assert.equal((await fetch(f.url+'/api/state',{method:'PUT',headers,body:JSON.stringify(state)})).status,200);
+ await f.client('reopened-window','ready',next);assert.equal((await within(retry)).status,200);await closed(f.app);
+ const reopened=createApp({dataDir:f.dataDir,port:0});try{assert.equal(reopened.read().state.profile.name,'Saved by reopened workspace');}finally{await reopened.close();}
+});
+test('a reconnected window invalidates its recovery confirmation and keeps its quit protection',async t=>{
+ const f=await fixture(t,80);await f.client('sleeping-window');
+ const refusal=await within(f.request('/api/native-quit')),recoveryToken=refusal.data.recovery.token;
+ assert.equal((await f.client('sleeping-window','poll')).status,200);
+ const recovery=await f.request('/api/native-quit',{recoveryToken});assert.equal(recovery.status,409);assert.match(recovery.data.error,/reconnected/);
+ assert.equal((await f.request('/api/native-quit',{recoveryToken})).status,409,'a used recovery token cannot be replayed');
+ const next=f.request('/api/native-quit'),id=await requestId(f.client,'sleeping-window');await f.client('sleeping-window','blocked',id);
+ assert.equal((await within(next)).status,409);assert.equal(f.app.server.listening,true);
+});
+test('a responsive window that has not finished saving is not offered as an inactive recovery candidate',async t=>{
+ const f=await fixture(t,100);await f.client('saving-window');const pending=f.request('/api/native-quit');await requestId(f.client,'saving-window');
+ const refusal=await within(pending);assert.equal(refusal.status,409);assert.equal(refusal.data.recovery,undefined);assert.equal(f.app.server.listening,true);
+});
+test('confirmed recovery still respects a new window with unsaved edits and never reuses its token',async t=>{
+ const f=await fixture(t,100);await f.client('lost-window');const refusal=await within(f.request('/api/native-quit')),recoveryToken=refusal.data.recovery.token;
+ await f.client('new-draft-window');const retry=f.request('/api/native-quit',{recoveryToken}),id=await requestId(f.client,'new-draft-window');
+ await f.client('new-draft-window','blocked',id);assert.equal((await within(retry)).status,409);assert.equal(f.app.server.listening,true);
+ assert.equal((await f.client('lost-window','poll')).status,404);
+ assert.equal((await f.request('/api/native-quit',{recoveryToken})).status,409);
+ const ordinary=f.request('/api/native-quit'),next=await requestId(f.client,'new-draft-window');await f.client('new-draft-window','ready',next);assert.equal((await within(ordinary)).status,200);await closed(f.app);
+});
+test('expired or invented recovery tokens do not discard unresponsive windows',async t=>{
+ let clock=1000;const f=await fixture(t,80,{now:()=>clock});await f.client('lost-window');const refusal=await within(f.request('/api/native-quit'));
+ clock+=120001;assert.equal((await f.request('/api/native-quit',{recoveryToken:refusal.data.recovery.token})).status,409);
+ assert.equal((await f.request('/api/native-quit',{recoveryToken:'invented-token'})).status,409);
+ assert.equal((await f.client('lost-window','poll')).status,200);assert.equal(f.app.server.listening,true);
 });

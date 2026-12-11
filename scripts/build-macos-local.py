@@ -16,10 +16,27 @@ APP_NAME = "AI Anode for Mac"
 APP_BUNDLE_NAME = f"{APP_NAME}.app"
 
 
+def cache_runtime_member(destination, data):
+    """Never truncate a runtime that another test/build process may be using."""
+    if destination.exists() and destination.read_bytes() == data:
+        return
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(data)
+        temporary.chmod(0o755 if destination.name == "node" else 0o644)
+        os.replace(temporary, destination)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
 def main():
     source = Path(__file__).resolve().parent.parent
     builder = runpy.run_path(str(source / "scripts/build-macos.py"))
-    version = builder["VERSION"]
+    manifest = json.loads((source / "scripts/public-files.json").read_text(encoding="utf-8-sig"))
+    version = manifest.get("macRelease", builder["VERSION"])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default=str(source / "dist" / f"AI-Anode-for-Mac-v{version}"),
                         help="New archive/receipt folder; existing builds are never overwritten")
@@ -65,7 +82,7 @@ def main():
             entry = tar.getmember(prefix + member)
             if not entry.isfile():
                 raise ValueError("Unexpected runtime archive member")
-            destination.write_bytes(tar.extractfile(entry).read())
+            cache_runtime_member(destination, tar.extractfile(entry).read())
     runtime.chmod(0o755)
 
     # This staging copy contains only manifest-approved application files,

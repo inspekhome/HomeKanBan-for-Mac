@@ -5,7 +5,7 @@ const token=$('meta[name=ai-anode-token]').content;
 let supportedTextColors=['#243746','#b42318','#245c99','#226b43','#743a91','#9a4b08'];
 let appPhase='open',restoring=false;
 let state,revision,categories,ratings,dataDir,route='reports',currentId=null,sectionId=null,dirty=0,saved=0,saveTimer,inFlight=null,photoTarget=null,aiTarget=null,search='';
-async function api(url,method='GET',data,options={}){if(appPhase==='closed')throw Error('AI Anode for Mac is closed. Reopen it from your desktop.');if(url==='/api/state'&&method==='PUT')Wording.validateFastNotes(data?.state?.noteLibrary);if(url==='/api/restore'&&method==='POST')Wording.validateFastNotes(data?.backup?.state?.noteLibrary);const r=await fetch(url,{method,headers:{'X-AI-Anode-Token':token,...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined,...options});if(!r.ok){let body;try{body=await r.json();}catch{}throw Error(body?.error||`Request failed (${r.status})`);}return r.headers.get('content-type')?.includes('application/json')?r.json():r;}
+async function api(url,method='GET',data,options={}){if(appPhase==='closed')throw Error('AI Anode for Mac is closed. Reopen it from your desktop.');if(appPhase==='recovery-blocked')throw Error('This window was disconnected during quit recovery. Reload it before editing.');if(url==='/api/state'&&method==='PUT')Wording.validateFastNotes(data?.state?.noteLibrary);if(url==='/api/restore'&&method==='POST')Wording.validateFastNotes(data?.backup?.state?.noteLibrary);const r=await fetch(url,{method,headers:{'X-AI-Anode-Token':token,...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined,...options});if(!r.ok){let body;try{body=await r.json();}catch{}const error=Error(body?.error||`Request failed (${r.status})`);error.status=r.status;error.details=body;throw error;}return r.headers.get('content-type')?.includes('application/json')?r.json():r;}
 function toast(message,error=false){const t=$('#toast');t.textContent=message;t.style.background=error?'#913f36':'#234f73';t.style.display='block';clearTimeout(t.timer);t.timer=setTimeout(()=>t.style.display='none',6000);}
 function status(text,error=false){$('#save-status').textContent=text;$('#save-status').classList.toggle('error',error);}
 function changed(){if(appPhase==='closed')return;dirty++;if(route==='editor'){const r=report();r.status='draft';r.updated=new Date().toISOString();const review=$('#review-results');if(review)review.hidden=true;}status('Unsaved changes');clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveNow().catch(err=>toast(err.message,true)),700);}
@@ -227,7 +227,7 @@ function renderNoteActions(f,number,origin=''){
 function renderReportPhoto(f,ph,index){
  if(typeof ReportAI!=='undefined')ph=ReportAI.finding(f).photos[index]||ph;
  const label=`Edit photo ${index+1}`,undoLabel=`Undo photo ${index+1} edit`,imageIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></svg>';
- return `<figure class="report-photo" data-photo-finding="${e(f.id)}" data-photo-index="${index}"><div class="report-photo-frame"><div class="report-photo-surface"><img loading="lazy" src="${e(ph.src)}" alt="${e(ph.caption||'Inspection photograph')}"></div><button type="button" class="report-photo-edit report-photo-undo" data-report-photo="quick-undo" title="Undo" aria-label="${undoLabel}" ${PhotoEditor.canUndo(ph.editModel||ph.editor?.model,ph.editHistory||ph.editor?.history)?'':'disabled'}>${PhotoEditor.icon('undo')}</button><button type="button" class="report-photo-edit" data-report-photo="open" title="${label}" aria-label="${label}" aria-expanded="false">${imageIcon}</button></div><div class="report-photo-controls" hidden></div>${ph.caption?`<figcaption>${e(ph.caption)}</figcaption>`:''}</figure>`;
+ return `<figure class="report-photo" data-photo-finding="${e(f.id)}" data-photo-index="${index}"><div class="report-photo-frame"><div class="report-photo-surface"><img loading="lazy" src="${e(ph.src)}" alt="${e(ph.caption||'Inspection photograph')}"></div><button type="button" class="report-photo-edit report-photo-undo" data-report-photo="quick-undo" title="Undo" aria-label="${undoLabel}" ${PhotoEditor.canUndo(ph.editModel||ph.editor?.model,ph.editHistory||ph.editor?.history)?'':'disabled'}>${PhotoEditor.icon('undo')}</button><button type="button" class="report-photo-edit" data-report-photo="open" title="${label}" aria-label="${label}" aria-expanded="false">${imageIcon}</button></div><div class="report-photo-controls" hidden></div><figcaption>${ph.caption?`<div>${e(ph.caption)}</div>`:''}<div class="photo-ai-details help" ${PhotoEditor.annotationDetails(ph).length?'':'hidden'}>${PhotoEditor.annotationDetails(ph).map(line=>e(line)).join('<br>')}</div></figcaption></figure>`;
 }
 function renderPhotoSummary(r){
  const findings=summaryFindings(r);
@@ -749,7 +749,11 @@ const NativeQuitClient=(()=>{
  async function poll(){
   if(stopped||appPhase==='closed')return;const generation=lifecycle;
   try{const info=await send('poll');if(stopped||generation!==lifecycle)return;await receive(info);}
-  catch(error){if(generation!==lifecycle)return;if(ready&&error instanceof TypeError){finishExit(true);stopped=true;return;}}
+  catch(error){
+   if(generation!==lifecycle)return;
+   if(error.status===404){stopped=true;registered=false;appPhase='recovery-blocked';clearTimeout(saveTimer);exitLock(true);status('Window disconnected · Reload before editing',true);toast('This window was disconnected during quit recovery. Its unsaved contents have not been saved. Reload to reconnect.',true);return;}
+   if(ready&&error instanceof TypeError){finishExit(true);stopped=true;return;}
+  }
   if(!stopped&&generation===lifecycle&&appPhase!=='closed')timer=setTimeout(poll,1000);
  }
  async function start(){
@@ -759,8 +763,20 @@ const NativeQuitClient=(()=>{
  }
  async function requestExit(){
   if(exiting||appPhase!=='open')return;exiting=true;
-  try{await api('/api/native-quit','POST',{});if(appPhase!=='closed')finishExit();}
-  catch(error){if(ready&&error instanceof TypeError){finishExit(true);stopped=true;return;}throw error;}
+  try{
+   try{await api('/api/native-quit','POST',{});}
+   catch(error){
+    if(ready&&error instanceof TypeError){finishExit(true);stopped=true;return;}
+    unlock();
+    const recovery=error.details?.recovery;
+    if(!recovery?.token)throw error;
+    const message=`${recovery.windowCount} workspace window(s) did not respond.\n\nIf any AI Anode window is still open, cancel and save or close its edits first. If the browser crashed or the window is already closed, you can recover and quit.\n\nUnsaved edits in unresponsive windows may be lost. Your saved reports will be kept.\n\nRecover and quit?`;
+    if(!confirm(message)){status('Exit cancelled · Workspace remains open');return;}
+    await api('/api/native-quit','POST',{recoveryToken:recovery.token});
+   }
+   if(appPhase!=='closed')finishExit();
+  }
+  catch(error){unlock();throw error;}
   finally{exiting=false;}
  }
  window.addEventListener('pagehide',()=>{stopped=true;lifecycle++;clearTimeout(timer);if(registered)void send('unregister',null,{keepalive:true}).catch(()=>{});});

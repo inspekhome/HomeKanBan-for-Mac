@@ -91,7 +91,7 @@ function createApp({dataDir=defaultDataDirectory(),port=Number(process.env.AI_AN
  const existing=read();if(migrateState(existing.state))save(existing.state,existing.revision,{forceBackup:true});
  const hostingPath=path.join(__dirname,'hosting','service.js');
  const hosting=fs.existsSync(hostingPath)?require(hostingPath).createHosting({db,protect:secretProtector,read,renderHTML:reportHTML,...(hostingFetch?{fetchImpl:hostingFetch}:{})}):null;
- const nativeClients=new Map();let nativeQuit=null;
+ const nativeClients=new Map();let nativeQuit=null,nativeRecovery=null,nativeActivity=0;
  const nativeBusy=()=>pdfBusy||aiBusy||voiceBusy||hosting?.busy;
  function finishNativeQuit(result){if(!nativeQuit)return;const pending=nativeQuit;nativeQuit=null;clearTimeout(pending.timer);pending.resolve(result);}
  function checkNativeQuit(){
@@ -100,12 +100,26 @@ function createApp({dataDir=defaultDataDirectory(),port=Number(process.env.AI_AN
   if(nativeBusy())finishNativeQuit({ok:false,error:'Wait for the current export, AI or hosting request to finish, then exit.'});
   else finishNativeQuit({ok:true});
  }
- function requestNativeQuit(){
+ function requestNativeQuit(recoveryToken){
   if(nativeQuit)fail('Another quit request is waiting for the open workspace windows.',409);
   if(nativeBusy())fail('Wait for the current export, AI or hosting request to finish, then exit.',409);
+  if(recoveryToken!==undefined){
+   const recovery=nativeRecovery;nativeRecovery=null;
+   if(!recovery||typeof recoveryToken!=='string'||recovery.token!==recoveryToken||now()>recovery.expires)fail('This recovery request has expired. Try Exit AI Anode again.',409);
+   // A recovered window must not have reconnected since the confirmation was
+   // offered. Never infer that a quiet window has saved its work.
+   if([...recovery.clients].some(([id,activity])=>nativeClients.get(id)?.activity!==activity))fail('A workspace window reconnected. Review its edits and try Exit AI Anode again.',409);
+   for(const id of recovery.clients.keys())nativeClients.delete(id);
+  }
+  nativeRecovery=null;
   return new Promise(resolve=>{
-   nativeQuit={id:randomUUID(),resolve,timer:null};
-   nativeQuit.timer=setTimeout(()=>finishNativeQuit({ok:false,error:'An open workspace could not confirm that its edits are saved. Open the workspace and use Exit AI Anode before quitting.'}),Math.max(1,nativeQuitTimeoutMs));
+   nativeQuit={id:randomUUID(),resolve,timer:null,observed:new Map([...nativeClients].map(([id,client])=>[id,client.activity]))};
+   nativeQuit.timer=setTimeout(()=>{
+    const clients=new Map([...nativeClients].filter(([id,client])=>client.readyFor!==nativeQuit.id&&nativeQuit.observed.get(id)===client.activity).map(([id,client])=>[id,client.activity]));
+    let recovery;
+    if(clients.size){nativeRecovery={token:randomUUID(),clients,expires:now()+120000};recovery={token:nativeRecovery.token,windowCount:clients.size};}
+    finishNativeQuit({ok:false,error:'An open workspace could not confirm that its edits are saved. Return to any open AI Anode windows and save or close pending edits, then try Exit again.',...(recovery?{recovery}:{})});
+   },Math.max(1,nativeQuitTimeoutMs));
    checkNativeQuit();
   });
  }
@@ -139,11 +153,13 @@ function createApp({dataDir=defaultDataDirectory(),port=Number(process.env.AI_AN
      const id=body.clientId,action=body.action;
      if(!['register','poll','ready','blocked','unregister'].includes(action))fail('Invalid workspace quit response.');
      if(action==='register'){
-      if(!nativeClients.has(id))nativeClients.set(id,{readyFor:null});
+      if(!nativeClients.has(id))nativeClients.set(id,{readyFor:null,activity:++nativeActivity});
+      else nativeClients.get(id).activity=++nativeActivity;
       return send(200,{ok:true,requestId:nativeQuit?.id||null});
      }
      if(action==='unregister'){nativeClients.delete(id);checkNativeQuit();return send(200,{ok:true,requestId:nativeQuit?.id||null});}
-     const client=nativeClients.get(id);if(!client)fail('This workspace window is not registered. Reopen it before quitting.',404);
+     const client=nativeClients.get(id);if(!client)fail('This workspace window is no longer connected. Reload it before editing.',404);
+     client.activity=++nativeActivity;
      if(action==='poll')return send(200,{ok:true,requestId:nativeQuit?.id||null});
      if(!['ready','blocked'].includes(action))fail('Invalid workspace quit response.');
      if(!nativeQuit||body.requestId!==nativeQuit.id)fail('This quit request is no longer active.',409);
@@ -152,7 +168,7 @@ function createApp({dataDir=defaultDataDirectory(),port=Number(process.env.AI_AN
      return send(200,{ok:true,requestId:action==='ready'?body.requestId:null});
     }
     if(route==='/api/native-quit'&&req.method==='POST'){
-     const result=await requestNativeQuit();if(!result.ok)fail(result.error,409);
+     const result=await requestNativeQuit(body.recoveryToken);if(!result.ok)return send(409,{error:result.error,...(result.recovery?{recovery:result.recovery}:{})});
      closing=true;res.once('finish',()=>{close().then(()=>{if(require.main===module)process.exit(0);});});send(200,{ok:true});return;
     }
     if(hosting&&await hosting.handle(route,req.method,body,send))return;

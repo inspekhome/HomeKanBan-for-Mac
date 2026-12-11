@@ -60,7 +60,7 @@ def source_digest():
     result = hashlib.sha256()
     for name in sorted(manifest["files"]):
         result.update(name.encode() + b"\0" + (SOURCE / name).read_bytes() + b"\0")
-    return manifest["version"], result.hexdigest()
+    return manifest.get("macRelease", manifest["version"]), result.hexdigest()
 
 
 def verify_signed(app, team):
@@ -237,6 +237,7 @@ def main():
             write_json(app / "Contents/Resources/BUILD-INFO.json", metadata)
             sign_app(app, identity, team)
             run(app / "Contents/MacOS/node", SOURCE / "scripts/smoke-macos-native.js", app, cwd=stage)
+            run(app / "Contents/MacOS/node", SOURCE / "scripts/smoke-macos-package.js", app, version, cwd=stage)
             run("/usr/bin/ditto", "-c", "-k", "--keepParent", app, stage / "submission.zip")
             state = {"version": version, "teamId": team, "sourceSHA256": source_hash,
                      "submissionSHA256": digest(stage / "submission.zip"), "appCDHash": code_hash(app)}

@@ -11,6 +11,16 @@ function setup({r=fixture(),handler}={}){
 }
 const located=body=>({photos:body.photos.map(p=>({id:p.id,status:'located',reason:'Located.',arrows:[{x1:.1,y1:.2,x2:.7,y2:.8,label:'Visible target'}]}))});
 function gate(){let release;const promise=new Promise(resolve=>release=resolve);return {promise,release};}
+
+test('batch annotations retain per-photo reason and labels in saved state and retryable backup',async()=>{
+ const reason='The toilet is shown, but looseness is reported in the Note and is not visually verified.',label='Component reference: toilet; not visually verified.';
+ const t=setup({handler:body=>({photos:body.photos.map((p,i)=>({id:p.id,status:i?'unlocated':'located',reason:i?'The target is not visible.':reason,arrows:i?[]:[{x1:.1,y1:.2,x2:.7,y2:.8,label}]}))})});
+ t.saveError=Error('Synthetic unavailable disk');await t.api.start();
+ const backup=t.api.backupState(),pending=backup.reports[0].findings[0];
+ assert.equal(pending.photos[0].aiAnnotation.reason,reason);assert.equal(pending.photos[0].editModel.shapes[0].label,label);assert.equal(pending.photos[1].aiAnnotation.reason,'The target is not visible.');
+ t.saveError=null;await t.api.save();assert.deepEqual(t.disk.reports[0].findings[0].photos,pending.photos);
+ assert.equal(t.disk.reports[0].findings[0].text,'Roof gutter has visible debris.');assert.equal(t.disk.reports[0].findings[0].photos[0].caption,'A');
+});
 async function until(condition){for(let i=0;i<100&&!condition();i++)await new Promise(resolve=>setImmediate(resolve));assert.ok(condition(),'Condition became true');}
 
 test('one report click isolates per-Note evidence and automatically persists the complete batch once',async()=>{
@@ -27,7 +37,7 @@ test('one report click isolates per-Note evidence and automatically persists the
 
 test('unlocated photos get no arrow and save their completed pass without repeated calls',async()=>{
  const t=setup({handler:body=>({photos:body.photos.map(p=>({id:p.id,status:'unlocated',reason:'Cannot confidently locate.',arrows:[]}))})}),photos=copy(t.r.findings.map(f=>f.photos));await t.api.start();
- assert.deepEqual(copy(t.r.findings.map(f=>f.photos)),photos);assert.equal(t.r.findings[0].aiAnnotation.completed,true);assert.match(t.live.textContent,/3 without a confident location/);assert.equal(t.host.hidden,true);assert.equal(t.saveCount,1);
+ assert.deepEqual(copy(t.r.findings.map(f=>f.photos.map(({aiAnnotation,...photo})=>photo))),photos);for(const f of t.r.findings)for(const p of f.photos){assert.equal(p.aiAnnotation.reason,'Cannot confidently locate.');assert.equal(p.aiAnnotation.status,'unlocated');}assert.equal(t.r.findings[0].aiAnnotation.completed,true);assert.match(t.live.textContent,/3 without a confident location/);assert.equal(t.host.hidden,true);assert.equal(t.saveCount,1);
  await t.api.start();assert.equal(t.calls.length,2);
 });
 

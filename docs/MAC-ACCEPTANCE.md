@@ -1,61 +1,42 @@
 # AI Anode for Mac acceptance record
 
-Version: **0.1.10-mac.1**. Scope: independent local Mac preview, based on AI-Anode v0.1.10 reference commit `40a337b01c19b9e64aeaafb61319bc6170b284f6` and HomeKanBan Mac baseline `e2a39dd944179e9e31a91692bde2993c8bc8f028`.
+Version: **0.1.10-mac.2**. Verified December 11, 2026. This is a local repair build based on published Mac preview commit `e0bf7711a449c199343d1757e20c502e3b63b17c`. No new GitHub publication or Apple submission was performed.
 
-This record distinguishes automated, browser, packaged-application and manual-check evidence. Nothing in this record establishes Apple notarization or public-release approval.
+## Three delivery-review repairs
+
+- **Quit recovery:** a window that never responds during a quit attempt can be removed only after explicit recovery confirmation. One-use recovery tokens expire after two minutes and are invalidated by reconnection. Live windows still complete saving and can block exit. A removed window that resumes locks editing and queued saves while retaining its in-memory contents. Native and browser recovery prompts explain the unsaved-edit risk.
+- **AI annotation explanations:** photo-level status and explanations, and arrow-level labels, persist across single-note and batch annotation, saving, reopening, backup, restore and restart. They appear with the photograph in the editor and HTML/PDF exports. Removed arrows stop displaying their labels; Undo restores them. Clearing a pass removes its explanations, including unlocated results. Older versions did not retain these explanations, so already-lost text cannot be reconstructed automatically.
+- **Mac documentation:** the bundled User Guide now describes the actual application, Keychain, recovery, photos, AI, backup/restore and Mac shortcuts. It distinguishes the normal `.app` from the optional portable `Start-AI-Anode.command` package. Nine relative documentation links were checked.
+
+The build helper also preserves an unchanged cached runtime and atomically replaces a changed cache entry, avoiding truncation of an executable used by another process.
 
 ## Automated regression — passed
 
-**508 tests passed; 0 failed, 0 cancelled, 0 skipped.** Run duration: approximately 26.25 seconds. Runtime: Node.js 24.19.0 on the development Mac. Evidence retained locally: `work/mac-final-regression.log`.
+- **522 JavaScript tests passed; 0 failed, 0 cancelled, 0 skipped.** Pinned Node.js 24.19.0 ARM64; approximately 15.62 seconds. Evidence: `work/mac2-repair-verification/node-regression-verified.log`.
+- **25 Python build tests passed.** Evidence: `work/mac2-repair-verification/python-build-final.log`.
+- Added cases cover orphan-window recovery, live-window refusal, cancellation, expiration, reconnection, resumed-window locking, explanation persistence, unlocated results, removal/Undo, clear/rerun, escaping, invalid metadata and atomic runtime caching.
 
-```sh
-node --test --test-reporter=tap --test-concurrency=3 --test-timeout=60000 tests/*.test.js
-```
+These tests use synthetic workspaces and mocked AI/Keychain boundaries. No real inspection data, API keys or provider requests were used. An earlier run exposed an incomplete AI Revise test fixture, which was corrected to load the real photo helper and use a realistic Note structure. A concurrent build initially interrupted tests by rewriting the shared runtime cache; the cache repair and the final complete test run supersede those interrupted results.
 
-The run used the pinned runtime, synthetic workspaces, local loopback servers and mocked providers. It covered:
+## Actual packaged application — passed
 
-- Complete multi-photo Note requests, preservation of the configured endpoint/model, reversed response ordering, photo-ID matching, invalid/duplicate/missing-result rejection, confidence abstention, cancellation and timeout without automatic provider retries.
-- Whole-report processing, completed-pass tracking, stale-result protection, atomic Note updates and failed-save retries without another AI request.
-- Original images, editable manual/AI marks, rotation, compact per-photo Undo history up to 50 steps, save/reopen, backup/restore and report export data.
-- Mac drawing performance, deferred image encoding, preservation of other photo editors, and recovery when image encoding fails.
-- Customized System Template, Fast notes, editable default AI instructions, rich text, report workflows, backup capacity and save efficiency.
-- Independent application/session/database/browser identity; rejection of original HomeKanBan locations and symbolic/hard-linked database aliases without modifying their targets.
-- Native browser registration, draft/AI quit blocking, save-before-ready, cancellation unlock, browser-cache re-registration, stale poll protection and legacy-quit bypass rejection.
-- Actual CLI `SIGTERM` during an accepted partial save: the request drained, the process exited cleanly, and reopening verified the saved revision/data.
+The new ZIP was independently extracted, its SHA-256 checked and its local signature verified with `codesign --verify --deep --strict`. Bundle short version: `0.1.10`; build: `2`. The complete source and the installer have separate checksums in the local delivery folder.
 
-The separate Python build/release helper suite also passed: **22/22 tests** (`python3 -m unittest discover -s tests -p 'test_*.py'`).
+The extracted app's compiled native launcher and bundled runtime passed **10 checks**: startup, runtime, clean defaults, saving, draft-protected quit, duplicate launch, no-browser quit, restart persistence, backup, and explicit recovery from a synthetic lost browser registration followed by restart with saved data intact. Evidence: `work/mac2-repair-verification/native-package.log`.
 
-Keychain tests used production authenticated encryption with a mocked Keychain command boundary. They did not read or alter the user's real Keychain. AI image tests used deterministic provider fixtures; they verify application behavior, not real-model recognition quality.
-
-## Chrome interaction — passed
-
-The main task performed these checks in actual Chrome using a synthetic workspace and a mock AI response:
-
-1. A response returned in reversed photo order produced the arrow on the correct first photograph and left the second photograph unlocated/unmarked.
-2. In the Note editor, rotation and Undo worked; Save photo followed by Update note persisted the changes.
-3. In a saved report, an inline arrow could be selected, its tip dragged, and the edited photo saved. The resulting change was verified.
-4. Exit AI Anode displayed **Safely closed** and the synthetic server stopped normally.
-
-The mock-call evidence and synthetic images remain under `work/ui-acceptance/`. These browser checks do not represent a live-provider vision test or a complete browser/OS compatibility matrix.
-
-## Native package — functional checks passed
-
-The compiled Apple Silicon bundle and its bundled Node.js 24.19.0 passed strict local code-signature verification. The actual native launcher was tested with isolated synthetic data for startup, defaults, saving, native-quit draft blocking, duplicate launch without creating a second workspace, safe quit with no browser clients, restart persistence and backup. Evidence: `work/native-final-smoke.log`, `work/native-final-extracted-smoke.log` and the final delivery's `NATIVE-SMOKE.json`. The final ZIP was extracted separately, verified byte-for-byte against the installed app, and subjected to the native smoke checks again.
-
-A normal graphical launch also started the separate Chrome profile and the local service. Its save-aware quit API returned 200, and the resident native process exited. The computer-control tool timed out when inspecting the native application's menu and independent Chrome window. Consequently, direct **Mac menu Quit**, Dock reopen and browser-window-close interaction are **not manually certified** by this run; their supporting native/browser protocol has automated coverage. No forced termination was used to close this test.
-
-The final installer archive, SHA-256 checksums and build receipt are stored with the delivery. The original HomeKanBan files and notarization candidate were not rebuilt or replaced.
+These are native executable/API checks with synthetic data. They are not manual menu or Dock acceptance.
 
 ## Packaged PDF — passed
 
-Using the final application code and its bundled Node runtime, the package test generated two synthetic photographs with the packaged photo editor. The first retained an editable AI-tagged arrow, a 90-degree rotation and two Undo checkpoints; the second remained unmarked. State and backup comparisons matched. Report HTML used the saved image, and the exported PDF contained the **exact saved annotated JPEG bytes**.
+The extracted app generated two synthetic photographs. One retained its editable AI arrow, 90-degree rotation and two Undo checkpoints. The other remained unmarked with an unlocated explanation. The saved state and JSON backup retained both explanations and the arrow label. Exported HTML contained all three statements.
 
-Evidence: `work/package-smoke-u05wP0/PACKAGE-SMOKE-RESULT.json`, `package-annotated-report.pdf` (910,379 bytes), and `synthetic-annotated-rotated.jpg`. All 13 exported PDF pages were rendered and visually inspected, including annotated photos in both summary and system-check views. The arrow, orientation and second unmarked image matched the saved output.
+The **13-page PDF (914,034 bytes)** contains the exact saved annotated JPEG bytes. All three explanatory statements were also found in extracted PDF text. PDFKit rendering showed 11 pages pixel-identical to the earlier reviewed PDF; the changed photo pages 3 and 13 were visually reviewed. Their captions, explanations and labels are visible and legible without overlap or clipping.
 
-## Limits and publication status
+Evidence: `work/package-smoke-atU5oe/PACKAGE-SMOKE-RESULT.json`, `work/mac2-repair-verification/package-pdf.log`, and `work/mac2-repair-verification/pdf-render/`.
 
-- Real AI provider recognition/localization and real Keychain credential access were not tested.
-- Direct native menu/Dock/window-close interactions remain unverified because the computer-control tool timed out, as described above.
-- No clean-machine, Intel Mac or broad macOS/browser matrix is claimed.
-- This preview is locally ad-hoc signed, not notarized for distribution. The initial acceptance run was local-only. The user authorized GitHub publication of this existing preview on December 11, 2026; no new Apple submission is part of that upload.
-- The original HomeKanBan application, workspace and notarization candidate remain separate.
+## Remaining limits
+
+- This local repair package is **ad-hoc signed, not Developer ID-signed or Apple-notarized**. Local signature integrity does not establish public-download Gatekeeper acceptance.
+- Desktop control was unavailable in this run. Native menu/Dock/recovery-dialog interactions still need manual acceptance; the underlying protocol, compilation and native executable behavior were tested.
+- Real AI recognition and real Keychain credential access remain unverified. No clean-machine or minimum macOS 13.5 acceptance is claimed; this package targets Apple Silicon.
+- The original HomeKanBan repository, installed applications and real user workspaces were not modified. The new app was built in a separate temporary location and archived locally; it has not replaced the user's installed copy.

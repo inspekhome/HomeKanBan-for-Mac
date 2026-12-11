@@ -15,6 +15,29 @@ function client({send,clear,annotate,existing=true,settings={hasKey:true,model:'
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
+test('per-photo reference explanations and labels survive save/reopen and follow remaining arrows',async()=>{
+ const reason='The toilet is shown; looseness was reported in the Note, not visually verified.',label='Component reference: toilet; not visually verified.';
+ const c=client({send:async body=>({photos:body.photos.map((p,i)=>({id:p.id,status:i?'unlocated':'located',reason:i?'The other photo does not show the toilet.':reason,arrows:i?[]:[{...arrow,label}]}))})});
+ await c.h.annotate();c.h.apply(c.session);const saved=copy(c.session.draft),reopened=c.h.reopen(saved);c.h.controls();
+ assert.match(c.results(),/not visually verified/);assert.match(c.results(),/Photo 2: Unable to locate/);
+ assert.equal(reopened.draft.photos[0].editModel.shapes[0].label,label);assert.equal(reopened.draft.photos[0].caption,'Wall');
+ assert.equal(reopened.draft.photos[1].aiAnnotation.reason,'The other photo does not show the toilet.');
+ const photo=reopened.draft.photos[0],before=copy(photo.editModel);photo.editModel.shapes=[];
+ assert.deepEqual(P.annotationDetails(photo),[],'removed arrows do not leave stale qualifications visible');
+ photo.editModel=before;assert.ok(P.annotationDetails(photo).includes(label),'restoring an arrow restores its qualification');
+ reopened.draft.photos.reverse();c.h.controls();assert.match(c.results(),/^Photo 1: Unable to locate/);
+ await c.h.undo();assert.ok(reopened.draft.photos.every(p=>p.aiAnnotation===undefined));assert.equal(c.results(),'');
+ await c.h.annotate();assert.ok(reopened.draft.photos.every(p=>p.aiAnnotation.runId!==saved.aiAnnotation.runId),'a new pass replaces the prior explanations');
+ reopened.draft.photos.push({src:'new-photo',caption:'New photo'});assert.deepEqual(P.annotationDetails(reopened.draft.photos.at(-1)),[]);
+});
+
+test('each AI label is removed with its own arrow while the photo explanation stays for remaining arrows',()=>{
+ const runId='two-arrows',photo={aiAnnotation:{version:1,runId,status:'located',reason:'Two component references, neither function verified.'}};
+ photo.editModel=P.annotationModel(P.model('base',1200,800),[{...arrow,label:'Component reference: fan.'},{...arrow,label:'Component reference: toilet.'}],runId);
+ photo.editModel.shapes.splice(0,1);assert.deepEqual(P.annotationDetails(photo),['AI photo review: Two component references, neither function verified.','Component reference: toilet.']);
+ assert.deepEqual(P.annotationDetails({editModel:photo.editModel}),[],'legacy photos without explanations remain compatible');
+});
+
 test('AI arrow endpoints map from displayed orientation to base image for all rotations',()=>{
  for(let turns=0;turns<4;turns++){
   const before=P.model('original',1200,800);before.turns=turns;before.shapes.push({type:'line',x1:10,y1:20,x2:50,y2:60});
@@ -37,7 +60,7 @@ test('New Note and Edit Note send the full current note and only its photos dire
 });
 
 test('no-location responses leave photo bytes and models untouched; reasons are plain text',async()=>{
- const c=client({send:async body=>({photos:body.photos.map(p=>({id:p.id,status:'unlocated',reason:'<img onerror=bad> Not visible clearly.',arrows:[]}))})});await c.h.annotate();assert.equal(c.session.photoDrafts.size,0);assert.equal(c.session.draft.aiAnnotation.completed,true);assert.match(c.hint(),/no arrows/);assert.match(c.results(),/<img onerror=bad>/);assert.equal(c.renders(),0);
+ const c=client({send:async body=>({photos:body.photos.map(p=>({id:p.id,status:'unlocated',reason:'<img onerror=bad> Not visible clearly.',arrows:[]}))})});await c.h.annotate();assert.equal(c.session.photoDrafts.size,0);assert.equal(c.session.draft.aiAnnotation.completed,true);assert.match(c.hint(),/no arrows/);assert.match(c.results(),/<img onerror=bad>/);assert.equal(c.renders(),1);
 });
 
 test('missing vision configuration sends no photos and does not open another dialog',async()=>{

@@ -27,8 +27,8 @@ async function main(){
   }
   throw Error('Native launcher did not start the application. Inspect '+logs);
  }
- async function quit(){
-  const response=await fetch(url+'/api/native-quit',{method:'POST',headers,body:'{}'});assert.equal(response.status,200);
+ async function quit(body={}){
+  const response=await fetch(url+'/api/native-quit',{method:'POST',headers,body:JSON.stringify(body)});assert.equal(response.status,200);
   for(let i=0;i<40;i++){try{await fetch(url,{signal:AbortSignal.timeout(200)});}catch{return;}await sleep(100);}
   throw Error('Application did not stop after Exit');
  }
@@ -56,9 +56,16 @@ async function main(){
   await launch();
   const reopened=await(await fetch(url+'/api/state',{headers})).json();assert.equal(reopened.state.profile.name,'Native Mac acceptance test');
   const backup=await(await fetch(url+'/api/backup',{headers})).json();assert.equal(backup.format,'soloinspect-backup');assert.equal(backup.state.profile.name,'Native Mac acceptance test');
+  // Simulate a crashed browser that never delivered its unregister request.
+  response=await fetch(url+'/api/native-client',{method:'POST',headers,body:JSON.stringify({clientId:'synthetic-lost-window',action:'register'})});assert.equal(response.status,200);
+  response=await fetch(url+'/api/native-quit',{method:'POST',headers,body:'{}'});assert.equal(response.status,409);
+  const recovery=(await response.json()).recovery;assert.equal(recovery.windowCount,1);assert.ok(recovery.token);
+  await quit({recoveryToken:recovery.token});
+  await launch();
+  const recovered=await(await fetch(url+'/api/state',{headers})).json();assert.equal(recovered.state.profile.name,'Native Mac acceptance test');
   await quit();
   assert.ok(fs.existsSync(path.join(logs,'launcher.log')));
-  console.log(JSON.stringify({status:'passed',bundle,platform:process.platform,arch:process.arch,checks:['native startup','bundled runtime','clean defaults','save','native quit protects browser drafts','second launch','native quit without browser clients','restart persistence','backup'],artifacts:root}));
+  console.log(JSON.stringify({status:'passed',bundle,platform:process.platform,arch:process.arch,checks:['native startup','bundled runtime','clean defaults','save','native quit protects browser drafts','second launch','native quit without browser clients','restart persistence','backup','confirmed lost-window recovery preserves saved data'],artifacts:root}));
  }finally{
   // A failed readiness check can still leave the launched server alive. The
   // random token ensures this cleanup cannot stop an unrelated application.

@@ -5,8 +5,8 @@ const ReportAI=(()=>{
  const pending=new Map(),messages=new Map(),dismissed=new Set();let active=null,saving=false,savingReport=null;
  const currentReport=()=>route==='editor'?report():null;
  const completed=f=>!!f.aiAnnotation?.completed||(!f.aiAnnotationCleared&&f.photos.some(p=>p.originalSrc&&p.editModel));
- const snapshot=f=>({text:f.text,annotation:JSON.stringify([f.aiAnnotation,f.aiAnnotationCleared]),photos:f.photos.map(photo=>({photo,src:photo.src,caption:photo.caption,originalSrc:photo.originalSrc,model:JSON.stringify(photo.editModel||photo.editor?.model),history:JSON.stringify(photo.editHistory||photo.editor?.history)}))});
- function current(r,f,s){return state.reports.includes(r)&&r.findings.includes(f)&&f.text===s.text&&JSON.stringify([f.aiAnnotation,f.aiAnnotationCleared])===s.annotation&&f.photos.length===s.photos.length&&s.photos.every((p,i)=>f.photos[i]===p.photo&&p.photo.src===p.src&&p.photo.caption===p.caption&&p.photo.originalSrc===p.originalSrc&&JSON.stringify(p.photo.editModel||p.photo.editor?.model)===p.model&&JSON.stringify(p.photo.editHistory||p.photo.editor?.history)===p.history);}
+ const snapshot=f=>({text:f.text,annotation:JSON.stringify([f.aiAnnotation,f.aiAnnotationCleared]),photos:f.photos.map(photo=>({photo,src:photo.src,caption:photo.caption,annotation:JSON.stringify(photo.aiAnnotation),originalSrc:photo.originalSrc,model:JSON.stringify(photo.editModel||photo.editor?.model),history:JSON.stringify(photo.editHistory||photo.editor?.history)}))});
+ function current(r,f,s){return state.reports.includes(r)&&r.findings.includes(f)&&f.text===s.text&&JSON.stringify([f.aiAnnotation,f.aiAnnotationCleared])===s.annotation&&f.photos.length===s.photos.length&&s.photos.every((p,i)=>f.photos[i]===p.photo&&p.photo.src===p.src&&p.photo.caption===p.caption&&JSON.stringify(p.photo.aiAnnotation)===p.annotation&&p.photo.originalSrc===p.originalSrc&&JSON.stringify(p.photo.editModel||p.photo.editor?.model)===p.model&&JSON.stringify(p.photo.editHistory||p.photo.editor?.history)===p.history);}
  function entry(f){const item=pending.get(f);if(item&&!current(item.r,f,item.snapshot)){pending.delete(f);return null;}return item;}
  function finding(f){return entry(f)?.draft||f;}
  function isPending(f){return !!entry(f);}
@@ -87,6 +87,7 @@ const ReportAI=(()=>{
       if(!unchanged()){stale=true;break;}
       photo.src=edit.src;photo.originalSrc=originalSrc;photo.editModel=clone(edit.model);photo.editHistory=PhotoEditor.savedHistory(edit.history);delete photo.editor;located++;
      }else unlocated++;
+     photo.aiAnnotation={version:1,runId,status:row.status,reason:row.reason};
     }
     if(stale||!unchanged()){session.skipped++;continue;}
     draft.aiAnnotation={version:1,completed:true,runId,photoCount:draft.photos.length};delete draft.aiAnnotationCleared;

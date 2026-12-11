@@ -1,228 +1,200 @@
-# Mac preview note
+# AI Anode for Mac User Guide
 
-For the Apple Silicon Mac preview, begin with READ-ME-FIRST.md (docs/MAC-README.md in source). Use Start-HomeKanban.command; Mac credentials use Keychain-backed encryption. Windows-specific launch and credential instructions below apply only to the Windows package.
+Version 0.1.10-mac.2 · Apple Silicon · English interface
 
-# HomeKanban User Guide
+AI Anode for Mac is a local report-writing workspace for home inspectors. It keeps your profile, templates, Fast notes, reports and photographs on this Mac. Report writing and PDF export do not require an AI or hosting account. Optional AI, voice transcription and web publishing use your own services and may incur charges.
 
-Version 0.18.99 · Windows x64 · English interface
+This guide describes the Mac application. It does not use Windows EXE launchers, Windows data folders or Windows account encryption.
 
-HomeKanban is a free, offline-first report-writing workspace for individual home inspectors. One local workspace holds your profile, templates, Fast notes and reports. You do not need a HomeKanban account or subscription. Optional AI and online publishing require your own services and may cost money.
+## 1. Install, open and quit
 
-## 1. Install and open
+Use an Apple Silicon Mac (M1 or later), macOS 13.5 or newer, and Google Chrome or Microsoft Edge. The app includes its Node.js runtime; no separate Node.js or npm installation is needed.
 
-1. Download the complete Windows ZIP from the project's GitHub release. GitHub's **Code > Download ZIP** is the source code, not the Windows application.
-2. Right-click the Windows ZIP and choose **Extract All**. Choose a permanent folder where you can keep the software.
-3. Open **HomeKanban.exe** inside the extracted folder. Keep the `app` and `runtime` folders beside it. Do not move only the EXE to your desktop; create a shortcut to it instead.
-4. The app opens in your browser at `http://127.0.0.1:38473/`. This is a service on your own computer, not a public website.
+For an application download:
 
-Version 0.18.99 uses a bold golden house-and-checklist icon on a deep navy background for the Windows launcher and its desktop and taskbar shortcuts.
+1. Download the complete Mac application ZIP from the release assets. GitHub's **Code → Download ZIP** contains source code, not an installed application.
+2. Extract the ZIP in Finder. Move **AI Anode for Mac.app** to a permanent location, such as your Applications folder, and open it.
+3. Keep the application bundle intact. Do not move files out of **Show Package Contents**.
 
-The launcher requires Windows with .NET Framework 4.x. Node.js is included. Use an installed Microsoft Edge or Google Chrome for the interface and PDF export. This trial release is unsigned; a full clean-machine Windows 10/11 compatibility matrix is still pending.
+Check the external **BUILD-INFO.json** supplied with the archive for its signing and notarization result. Formal distributions use a Developer ID signature and an Apple notarization ticket. Local test builds may use an ad-hoc signature and can be blocked by macOS. This guide alone is not proof of notarization; do not disable Gatekeeper.
 
-To reopen an already running workspace, open HomeKanban.exe again. When finished, select **Exit HomeKanban**. It saves pending changes and stops the app directly, without a confirmation dialog. If saving fails, the app stays open so you can retry. After a successful exit, menus are removed and the window is closed where the browser permits it. Otherwise, a Safely closed page remains; close that window manually. Closing the browser tab alone does not stop the app. On short desktop windows, the sidebar reserves visible space for Exit HomeKanban and lets the navigation list scroll separately.
+The workspace opens in a dedicated Chrome or Edge profile, separate from your normal browser profile and HomeKanBan's profile. Its default address is `http://127.0.0.1:38474/`, a service on your own Mac. It is not a public website. The native application stays in the Dock. Click its Dock icon or choose **Open Workspace** from the application's menu to reopen the workspace. Closing a browser window alone leaves the application running.
 
-Report Library lists reports by creation time, newest first. Editing, saving, or finalizing an older report does not move it to the top. For reports created in older versions without a creation timestamp, the original report date is retained as a fixed sorting reference. The Date column continues to show the inspection date.
+Use **Exit AI Anode for Mac** in the workspace, or activate the native application and choose **AI Anode for Mac → Quit AI Anode for Mac**. Finish or cancel open Note drafts and active operations when prompted. A failed save keeps the application open so you can resolve the problem. Do not use Force Quit as the normal way to finish work.
+
+If a browser window crashed or closed without disconnecting correctly, a failed quit attempt offers **Recover and Quit** in the native application, or a recovery confirmation in the workspace. First return to any still-open AI Anode windows and save or close their drafts. Confirm recovery only when the unresponsive window has already closed or its unsaved work is no longer needed. Unsaved changes in that window may be lost. Other responsive windows must still finish their save checks. If the missing window reconnects, recovery is cancelled so its edits can be reviewed. If a recovered window later shows **Window disconnected · Reload before editing**, preserve any visible unsaved wording you still need, then reload to reconnect to the saved workspace.
+
+An optional **portable package** is a different layout: only if your package actually includes **Start-AI-Anode.command**, open that file and keep its `app` and `runtime` folders beside it. The normal `.app` download does not contain or require a `.command` launcher. Source-code archives require the development build process.
 
 ## 2. Set up User info
 
-Open **User info** in the left navigation. Enter your inspector name, business details, license information and contact details. Add your report logo if needed, then save.
+Open **User info** in the left navigation. Enter your inspector name, business details, license information and contact details, add a report logo if needed, and save.
 
-Under **System Themes**, select **Blue Gray**, **Indigo**, **Sage**, **Peach**, **Lavender** or **Dark Mode**. Dark Mode uses charcoal backgrounds, soft gray-white text, and blue-gray controls throughout the workspace, including note editors. It replaces Black & Gray; previous selections continue to work. The choice saves immediately and changes the workspace colors. It does not change the report export colors, inspection status colors, annotation colors or saved Fast note formatting.
+**System Themes** offers Blue Gray, Indigo, Sage, Peach, Lavender and Dark Mode. The selection changes the workspace immediately; report export colors, inspection-status colors and annotation colors remain separate.
 
-Every new report captures your current profile. Changing User info does not silently rewrite older reports. In a report, **Update from current profile** replaces that report's inspector details with the current profile when you choose to do so.
-
-The circle at the top right shows your Report logo when available; otherwise it shows the first and last name initials (for example, Alex Morgan → AM). A single-word name uses its first two characters, and a blank name shows HI. Click the circle to open User info. Choose or remove your logo there; the circle updates immediately.
+Each new report captures your current inspector profile. Editing User info does not rewrite existing reports. Use **Update from current profile** inside a report when you want that report to use the new details. The circle at the top right opens User info and shows the report logo or your initials.
 
 ## 3. Prepare Templates
 
-Open **Templates**. New workspaces include **System Template**, based on the creator's Maryland template, with 18 sections, 79 components and 272 color-coded choices. Its Scope & limitations and report notice are included; review them for your own practice and location. Select **Duplicate** to create your own working copy, such as **Everyday Use Template**, then **Edit template**. The bundled template is the maintained starting point for future releases. Existing customized templates are preserved during updates.
+Open **Templates**. **System Template** includes the customized Report notice, inspection sections and components. Review every template for your own practice and inspection scope. Existing custom templates are retained during updates.
 
-- Edit the template name, **Standard of Practice, Scope & limitations** and report notice. Select scope text to apply **Bold**, *Italic*, Underline, or a font size of **10 pt**, **12 pt**, or **14 pt**. **Default** keeps the normal size for the editor or exported report. This field has no text-color controls. **Clear formatting** removes formatting from the selected text.
-- Use **Add Section** to add a system. Rename sections and edit their notices.
-- Drag the six-square handles beside section rows, or use their up/down arrows, to change inspection order. Templates keep their section numbers.
-- Add or remove components. Select **Edit choices & colors** to add choices, change their wording, or remove them. Each choice has a purpose: **Material / description** (green), **Issue / concern** (amber), **Others** (gray), or **Note** (red), in that menu order. Note is a visual category for information you want to record; it does not require text or trigger reminders. Others replaces the former Normal condition label; existing choices retain their category assignments and use the updated colors.
-- In **Edit choices & colors**, drag a choice's square-dot handle or use its up/down arrows to change the order. **Alt+Up** and **Alt+Down** also work on a focused handle. The wording and purpose color move together. Choose **Save choices** to apply the order; **Cancel** discards changes in this dialog. New reports inherit the saved choice order; existing reports keep their snapshot.
+Choose **Duplicate** to make your own working copy, then **Edit template**:
+
+- Edit the name, **Standard of Practice, Scope & limitations**, and **Report notice**. The scope editor supports bold, italic, underline and 10, 12 or 14 pt text; **Default** uses the normal report size.
+- Use **Add Section** and **Add component** to build the checklist. Edit each section's name and notice.
+- Drag a section's six-square handle or use its up/down controls to change the order.
+- Use **Edit choices & colors** to maintain component choices: Material / description (green), Issue / concern (amber), Others (gray), and Note (red). These purpose colors do not set the component's inspection status.
+- Drag a choice's handle, use its arrow buttons, or press **Option+Up / Option+Down** on a focused handle. Some tooltips call Option **Alt**. Choose **Save choices** to keep the dialog's changes.
 - Select **Save template**.
 
-Use **Duplicate** to create another version of a template. New reports copy the selected template, including its scope text and formatting. PDF Preview, PDF export and Web Report preserve this formatting. Existing reports retain their original snapshot; later template edits do not change them. In Property details, this field is read-only and preserves the selected template’s text and formatting. Make changes in Templates before creating a new report.
+New reports copy the selected template's wording, choices, order and scope formatting. Existing reports retain their snapshots. The scope field in Property details is read-only; edit the template before creating a new report if that wording needs to change.
 
-The included checklist is a starting point. Adapt it to the inspection you are actually performing and the applicable requirements; the software does not certify inspection compliance.
+## 4. Create and manage reports
 
-## 4. Create a report
+Open **Reports**, choose **Create report**, and select a template. Enter the property address, client, inspection date and other details. Review the inspector profile, scope and notice. Client email and phone are omitted from PDF and web exports unless you select the option to include them; information typed into narratives or photographs remains part of the report.
 
-Open **Reports**, choose **Create report**, and select a template. The report editor uses one page with Property details, summaries, and System Checks.
+Report Library sorts by creation time, newest first. Editing an older report does not move it to the top. The Date column shows the inspection date. Search property or client within the current filter. **Unfinished reports**, **Unpaid inspections** and **Web-hosted reports** filter the library; select the same filter again or choose **Show all reports** to clear it. The library displays ten reports per page.
 
-Enter the property address, client, inspection date and other details. Review the prefilled scope, notice and inspector profile. Client email and phone are omitted from PDF and web exports unless you select the option to include them.
+Property address, Client name and Client email have copy controls. If automatic copying is unavailable, the app selects the text in a dialog for **Command+C**. Empty fields do not replace your clipboard.
 
 ## 5. Complete System Checks
 
-Use the section directory to move through the report. Each component has four boxes on the right. The same layout is used in PDF Preview, exported PDFs, and standalone Web Reports, for reports made from any template:
+Each component has four status choices:
 
-| Status | Meaning |
-| --- | --- |
-| **I** | Inspected |
-| **NI** | Not Inspected |
-| **NP** | Not Present |
-| **D** | Deficient |
+| Status | Meaning | Color when selected |
+| --- | --- | --- |
+| I | Inspected | Green |
+| NI | Not Inspected | Orange-yellow |
+| NP | Not Present | Gray |
+| D | Deficient | Red |
 
-Unselected boxes show pale letters. Selected boxes show a white checkmark on a colored background: **I is green**, **NI is orange-yellow**, **NP is gray**, and **D is red**. The active section buttons use the same colors in every theme. Choose one status per component. Use **I** for an inspected item and **D** when a deficiency was observed. Use **NI** when the item was not inspected, or **NP** when it was not present.
+Choose one status per component. For **NI**, record the actual reason in **Limitation**. Selecting a material choice such as Not visible does not itself record a status or explain why inspection was limited. A blank status means no status was recorded.
 
-The status buttons at the top of a section apply that status to the section's components. Clicking a status already selected across the section clears that status. Review individual exceptions after bulk selection.
+The status controls at the top of a section apply to its components. Selecting the same status again when it applies across the section clears it. Review exceptions after bulk selection. The section directory's orange dots turn green when every component has a status; this does not establish that other required fields or inspection conclusions are complete.
 
-The report section directory uses six small square dots instead of section numbers or count columns. Orange dots mean some inspection statuses are still blank. They turn green when every component has an **I**, **NI**, **NP** or **D** status, and return to orange if any selection is cleared. They track checklist statuses; **Mark finalized** still checks other required information, such as reasons for **NI**. Summaries and Other observations remain fixed navigation links.
+Select applicable material or condition choices and add component notes or limitations. Multiple choices are allowed. Unchecked choices may appear for reference in the editor and exports; only checked choices apply.
 
-Drag a section's square-dot handle up or down to change the order in this report. Holding near the top or bottom of the directory scrolls it during dragging. You can also focus a handle and press **Alt+Up** or **Alt+Down**. Changes save automatically and apply to this report's editor, PDF Preview, PDF and Web Report. Templates and other reports keep their existing order. All notes, photos, choices and statuses stay linked to their original components.
+Drag a section's handle or use **Option+Up / Option+Down** on a focused handle to reorder it in the current report. Templates and other reports keep their own order. Notes and photographs stay linked to their components.
 
-Choose applicable materials and add notes or limitations. You can select multiple choices. All choices appear in the editor, PDF Preview, PDF and Web Report; only choices with a checkmark apply. Colors identify a choice's purpose and do not automatically set I, NI, NP or D. Older choices without a saved purpose use Material / description (green). Configure their colors in your template for future reports; existing reports keep their saved template snapshot.
+The **×** beside a component removes it from the current report, leaving the template unchanged. Linked notes and photos move to **Other observations**. **Undo removal** restores the most recent removal while that report window remains open.
 
-For **NI**, enter the actual reason the item could not be inspected. A material choice such as Not visible does not by itself record an inspection status or explain an inspection limitation.
+## 6. Write Notes and maintain Fast notes
 
-Use the **×** beside a component name to remove it from the current report. The template is unchanged. Linked notes and photos move to **Other observations** and remain in the summaries according to their existing inclusion setting. **Undo removal**, above the System Checks sections, restores the most recent removal while this window remains open. The section directory keeps its completion colors without a separate count column.
+Choose the **Add note** icon after a component's D status control. New Note and Edit Note show Photos above the narrative and keep the component association automatically. Choose the appropriate finding category and use **Add to summary** when a checklist note should appear in both summaries. Notes created directly in **Summary and pictures** remain included in the summaries.
 
-A blank status means no status was recorded. Unchecked choices are displayed for reference and do not assert that the material or condition was observed. A component with no choices or notes has a blank details cell.
+Select text to apply bold, italic, underline or a text color. **Clear formatting** removes selected formatting or resets the typing style at the cursor. On Mac, use **Command+B** for bold, **Command+Z** to undo text edits, and **Command+Shift+Z** to redo. Pasted wording becomes plain text; pasted images can become note photographs. The editor remembers the Note typing color and bold setting in this browser profile without changing existing note content.
 
-## 6. Write New Notes and Edit Notes
+Select a Fast note to append reusable wording, then tailor it to the actual inspection. Drag the Note title bar to move the window or its bottom-right corner to resize it. Choose **Add note** or **Update note** to keep changes. Cancel discards the unsaved editing session; an open Note draft is not saved merely because the main report displays an autosave status.
 
-The text editor is bundled with HomeKanban and works offline. Select wording to apply bold, italic, underline or a text color; with no selection, the chosen style applies to your next words. Clear formatting removes styling from the selection, or resets the typing style at the cursor. Use **Ctrl+Z** to undo and **Ctrl+Y** or **Ctrl+Shift+Z** to redo. Pasted wording stays plain text; image pastes continue to add note photos. Existing formatted notes remain readable without a database conversion.
+**Summary** contains narrative text; **Summary and pictures** includes photographs. Their entries link to the same underlying notes. The Summary copy icon copies text only.
 
-New Note and Edit Note remember the text color and bold choices you make, including **Ctrl+B**. Your next typed words and subsequent notes use those choices across reports and after reopening HomeKanban in the same browser on this computer. Choose a different color, toggle **Bold**, or use **Clear formatting** to change the remembered preference. Opening an existing note keeps its saved wording and formatting. These preferences do not change Fast notes or template scope formatting.
+Open **Fast notes** to add, edit, delete, format, color and reorder your shared library. The limit is 50 entries and 350 words per entry. Bundled examples are editable; verify each statement before using it. Updating the app does not replace your customized library or restore deleted entries.
 
-In the relevant checklist component, choose the **Add note** icon at the far right, after the **D** status box. Enter the observation, location and category, and add a recommended action where appropriate.
+## 7. Add and edit photographs
 
-Selected categories use matching colored borders and radio dots: Defect/Action Needed (red), Marginal/Deferred Maintenance (orange-yellow), Recommendation (yellow), and Notes (blue). AI Revise has a rounded glass appearance in both light and dark themes.
+Use **Add photos**, click the empty photo area, drop files, or paste a copied image. Use JPG, PNG or WebP files smaller than 25 MB each, with up to 30 photographs per Note. Drag photos to reorder them; use the corner X to remove one.
 
-New Note and Edit Note start with Photos, followed by the narrative, matching the layout used for summary notes. The checklist source appears once below the window title. The note keeps its original component association automatically; there is no duplicate component selector above Photos.
+The photo edit control expands the editor in place. Tools include rotate left/right, arrow, straight line, row of arrows, rectangle, circle, text, Undo and Save photo. New marks are red. Drag to draw a mark or place its endpoints. Select a mark to move it or adjust its handles. Press **Escape** to return to selection. **Command+Z** acts as photo Undo when the photo canvas has focus.
 
-- Drag the note window's title bar to move it.
-- Drag its bottom-right corner to adjust width and height.
-- Select a Fast note on the left to append its wording to the narrative. You can append several entries and then edit the combined text. New insertions use plain text, preserving the Fast notes library's own formatting separately.
-- Turn on **Add to summary** when a checklist note should appear in both summaries.
-- Choose **Add note** or **Update note** to keep the changes. Cancel discards that editing session's unsaved changes.
+Choose **Save photo**, then **Add note / Update note** when editing inside a Note. When editing a photograph directly on the report page, **Save photo** finishes that inline edit.
 
-Notes added directly in **Summary and pictures** always remain in both summaries; their Add to summary switch cannot be disabled. The summaries and System Checks refer to the same note, so editing one updates the other linked occurrences.
+Saved photos retain the original image used by the editor, the rendered result, editable shapes, rotation and up to 50 Undo steps per photo. These survive reopening and backup/restore. Older flattened marks cannot be separated into editable shapes. The app resizes and compresses imported images; keep the camera originals separately.
 
-The text Summary shows narrative text. Summary and pictures shows the associated text and photographs. Click the report's links to move from a summary to the corresponding detailed note or checklist entry. The copy icon beside Summary copies text only.
+## 8. Configure AI and revise wording
 
-Set up **AI & settings → Voice Input · OpenAI** first. Enter your own OpenAI API key and click **Save voice key**. This is separate from AI Revise; you may enter the same OpenAI key in both places. The voice key is encrypted for your Windows account and excluded from exported backups. The transcription service uses `gpt-transcribe`; internet, account access, and separate API billing are required.
+In **AI & settings**, enter a full HTTPS Chat Completions endpoint, model ID and your API key, then choose **Save API settings**. Use a vision-capable model for photo annotation. This separate application does not import HomeKanBan's credentials. Leave a saved key's field blank to retain it; enter a new key when changing providers.
 
-Click **Voice input** (to the right of Clear formatting) in New Note or Edit Note. The first use in each report visit asks you to allow sending recordings to OpenAI. Cancel leaves the microphone off. Permission covers other notes while that report stays open; leaving or reopening the report, switching reports, or reopening the app requires a new confirmation. Your browser may also request microphone permission.
+**Key encrypted & saved** confirms local storage, not an online connection, model availability or API credit. API and voice keys use Keychain-backed encryption for your Mac account. They are excluded from report exports and workspace JSON backups. A Keychain access failure is reported instead of saving plaintext. When moving to another Mac, configure credentials there; copying a report backup does not transfer them.
 
-Speak in English, Chinese, Korean, or another supported language. Click **Stop** to send the recording for transcription and append the result to the narrative. Languages are detected automatically; browser language does not control recognition. The service keeps the original language instead of translating it. Use **AI Revise** afterward to polish or translate the wording according to your instructions. Review the transcript before saving; recognition accuracy varies.
+In **AI Instructions**, edit the instructions in English or Chinese and choose **Save**. Leaving the field blank and saving restores the default. The default asks for professional English that preserves inspection facts, uncertainty, information sources and limitations. It uses description, condition, implication, action and limitation only when supported. Its format is a lowercase opening, periods between sentences, a semicolon at the end of each paragraph, and more than 20 words without invented details. The complete default remains visible and editable in the app.
 
-Recordings stop and transcribe automatically after 3 minutes, with a 20 MB recording limit. **Cancel voice** stops capture and discards pending audio. A failed transcription leaves existing note text unchanged and keeps the recording in the open note's memory for **Retry**; retrying may incur another charge. Closing the note or hiding the app stops capture and discards any pending audio. HomeKanban does not save audio files to disk or include them in reports or backups. Saving a note waits for transcription to finish; it will not silently save after a failed transcription.
+Saved instructions apply to future **AI Revise** requests across reports; they do not rewrite existing notes and are not included in workspace JSON backups. Keep a separate copy of customized instructions when moving computers.
 
-The Cancel and Add note / Update note buttons, together with the save/resize hint, sit under the right editing column. Fast notes can use the full height of the left column.
+**AI Revise** sends the entire current Note narrative, including all paragraphs and inserted Fast notes, to the configured provider. It does not send photographs, other notes or separate contact fields. Review the replacement text, then save the Note. **Undo AI revision** restores the wording and formatting from before the last revision, with confirmation if you have edited it since. Errors leave the original wording unchanged; late results do not overwrite an edited or closed Note.
 
-## 7. Add and mark photographs
+## 9. Use AI photo annotation
 
-Use **Add photos**, click the empty photo area, drop files, or paste a copied image. Supported formats are JPG, PNG and WebP, with up to 30 photos per note. Drag photographs to change their order. Use the corner X to remove a photo from the note.
+In New Note or Edit Note, enter the complete inspection narrative and attach all relevant photographs, then choose **AI Annotate**. It sends that Note's complete text and all its photos together to the configured provider. Suggestions are matched to photos by identity, not by their order.
 
-Select the photo edit icon to use these tools: rotate left/right, arrow, straight line, row of arrows, rectangle, circle, text, Undo, and Save photo. The row-of-arrows tool draws separate parallel arrows without a connecting line at their tails; its icon matches. This works in both Note photo tools and direct photo editing on the report page. New marks are red. Drag to place a shape or click its two endpoints. Drag a mark or its handles to move, resize or rotate it where the tool supports that action. Press Escape to return to selection.
+Review every arrow and the explanation beneath each photograph. A photo may correctly receive no arrows if the target cannot be located. A **Component reference** label identifies equipment associated with the narrative; it does not establish that the photo verifies a functional defect. For example, a photograph may identify a toilet while looseness remains an observation reported in the Note.
 
-Choose **Save photo**, then **Add note** or **Update note** when working inside the note window. You can also edit directly on the report page using the small edit icon at the lower-right of a photo; Save photo finishes that inline edit.
+Edit or remove arrows as needed, then choose **Add note / Update note**. Per-photo explanations and arrow labels are retained when saving, reopening, exporting and backing up the report. They appear beneath the corresponding photos in the Note, report review and PDF/web output. Your own photo caption remains separate.
 
-Edits made with v0.18.99 retain their editable photo model and up to 50 Undo steps when saved. You can save a photo, save the note, reopen it or restart HomeKanban, then continue editing or use Undo. Reports and exports display the finished photograph. Marks that were already flattened by an older version cannot be individually undone because those earlier editing steps were not stored. Keep original photographs separately. The app compresses photos locally and preserves their proportions in the report's photo frames.
+Arrow labels follow their editable arrows through movement, rotation and Undo. Removing an arrow removes its displayed label; removing all AI arrows from a located result hides that result's explanation. Undo can restore the associated marks and explanation. **Clear AI arrows** removes that pass's AI explanations and marks, including no-location results, while preserving manual annotations and your own captions. This enables a new pass. Explanations missing from an older saved version cannot be recovered automatically; clear and rerun AI if new explanations are needed.
 
-## 8. Maintain Fast notes
+Changing the Note text, photos, order or editing session while AI runs invalidates the stale result. Invalid, incomplete or cancelled responses do not partially apply a Note. A completed pass remains marked completed even when it produced no arrows. The square control cancels an active run; after a completed run it clears the AI arrows.
 
-Open **Fast notes**, between Templates and User info. This is one shared library for all templates and reports.
+For a whole report, choose **AI annotate report** on the report toolbar. Notes run sequentially; completed passes are skipped. Cancelling leaves the current incomplete Note unchanged while completed Notes can be saved. **Retry save** saves already prepared results without making another AI request.
 
-Choose **Add Fast Note**, enter your reusable wording, and save it. Use the edit and delete controls to maintain entries. You can format library text, choose a background color, and reorder entries by dragging or with the arrows. Put frequent entries near the top to find them quickly in the note editor.
+Limits are 30 photos per Note, 32 MiB of total encoded image content, a 34 MiB request body and approximately 180 seconds per provider call. The app does not silently split a Note or automatically retry a charged request. Internet access and provider charges apply; a request may incur a charge even if its result is discarded or times out. Review all AI wording and marks before delivery.
 
-The library allows **50 entries**, with **350 words maximum per entry**. A new workspace starts with 11 owner-authorized Fast notes, preserving the original order, emphasis and background colors. These are editable examples: check each statement against the actual inspection before use. You can change or delete them, and add wording you wrote yourself or have permission to use. Upgrading an existing workspace does not replace its library or restore notes you deleted.
+## 10. Use voice input
 
-## 9. Save, check and finalize
+Open **AI & settings → Voice Input · OpenAI**, enter your OpenAI API key and select **Save voice key**. This is managed separately from AI Revise, although the same key may be entered for both services. It also uses Keychain-backed encryption and is excluded from report backups.
 
-Edits are autosaved; **Save now** requests an immediate save. Confirm that saving completed before exiting, refreshing or upgrading.
+Choose **Voice input** in a Note. The app asks for permission to send recordings to OpenAI on the first use in each report visit; the browser may also request microphone permission. Cancel leaves the microphone off. Leaving or reopening the report requires confirmation again.
 
-Use the **Summary** icon in the floating toolbar to jump directly to the text summary. It keeps your current edits and does not run a check. Choose **Mark finalized** when ready; it checks required information. Select a listed issue to jump to its source, correct it, and choose Mark finalized again. Later report changes return the report to draft.
+Speak, then choose **Stop** to transcribe and append the result. Transcription preserves the spoken language; use AI Revise afterward if translation is wanted. Review the transcript before saving.
 
-Completeness checks catch missing fields; they do not verify that your inspection conclusions, advice or legal coverage are correct. Review the entire report before delivery.
+Recording stops and transcribes after three minutes, with a 20 MB recording limit. **Cancel voice** discards pending audio. A failed transcription leaves the existing Note unchanged and offers **Retry** while the recording remains in the open Note's memory; another request may incur a charge. Closing the Note or hiding the app stops capture and discards pending audio. Audio files are not saved to disk or included in backups. Saving waits for transcription to finish and does not silently proceed after a failure.
 
-If another window saved a newer revision, the app rejects an outdated save rather than overwriting it. Preserve unsaved work using the offered backup option before refreshing; avoid editing the same workspace in several windows at once.
+## 11. Save, finalize and export
 
-## 10. Export and deliver
+Report changes autosave. **Save now** requests an immediate save; confirm completion before exiting, refreshing or upgrading. Finish open Note and Fast note drafts separately. If another window saved a newer revision, the app refuses to overwrite it. Use the offered **Back up data** option to preserve that window's work before refreshing, and avoid editing the same workspace in multiple windows.
 
-Return to **Reports**. The library's actions are ordered as follows:
+**Mark finalized** checks required information and links to missing items. Correct them and run the check again. Later report edits return the report to draft. These checks do not validate inspection conclusions or legal coverage.
+
+In Report Library:
 
 | Action | Purpose |
 | --- | --- |
-| Open | Continue editing the report. |
-| PDF Preview | View the printable report; the browser Print dialog can save a PDF. |
-| Export PDF | Generate and download the report using an installed supported browser. |
-| Export to Web Hosting | Publish or terminate one report using your configured Cloudflare Worker and private R2 storage. |
-| Paid / Unpaid | Record payment manually. Yellow means Unpaid; green means Paid. Click to switch. Existing and new reports default to Unpaid. A published report's payment reminder updates at the same link. |
-| Delete | Remove the report after confirmation. |
+| Open | Continue editing. |
+| PDF Preview | Review the printable report; the browser's Print dialog can save a PDF. |
+| Export PDF | Generate a PDF using installed Chrome or Edge. |
+| Export to Web Hosting | Publish through your configured Cloudflare Worker and private R2 storage. |
+| Paid / Unpaid | Record payment manually and update an existing hosted report's reminder. |
+| Delete | Remove the local report after confirmation. |
 
-PDF Preview, exported PDFs and exported web reports use the same selected status colors as the editor: **I green, NI orange-yellow, NP gray, D red**, with white checkmarks. Unselected report boxes remain unfilled.
+Review the exported PDF, including photos and AI explanations, before sending it. Existing downloads do not update when the report changes. If PDF export fails, try PDF Preview and **Print → Save as PDF**, check the browser installation and disk space, and preserve a backup before troubleshooting.
 
-Review the exported PDF before sending it. If you change the report, export a new file; an older download does not update automatically.
+Web hosting is optional. Drag **Export to Web Hosting** fully right to publish; drag **Terminate Web Hosting** fully left to take it offline. There is no second confirmation after a complete drag. Use **Check status** after an interrupted operation. Anyone with the link can read or forward it. Deleting a local report or restoring a backup does not terminate an online publication. See [Web Hosting Setup](WEB-HOSTING.md) before using these controls.
 
-**Export to Web Hosting** is a soft glass slide toggle in muted green. Drag its round handle all the way to the right to publish. After a confirmed publication, the toggle turns a muted rose color and reads **Terminate Web Hosting**; drag its handle left to take the report offline. There is no second confirmation dialog. An incomplete drag resets the handle. Keyboard users can focus the toggle and use Right/Left, Space, or Enter. Configure your own Cloudflare Worker and private R2 bucket in AI & settings first; see [Web Hosting Setup](WEB-HOSTING.md). After publication, use Copy link to share the report. If an operation is interrupted, use Check status or Terminate; HomeKanban never simulates success. Report Library actions use two rows: Open, PDF Preview, and Export PDF above Export to Web Hosting, Paid / Unpaid, and Delete. The compact toggle has a single-line label. There is no separate Download HTML button. A public hosting link is not automatically password-protected. Do not put client reports in the public HomeKanban source-code repository.
+Paid / Unpaid is a manual record, not a payment processor. The hosted report's payment reminder changes at the same URL after confirmation; local PDFs do not change. If cloud synchronization fails, use **Retry payment update**.
 
-**Payment status:** All new and existing reports start as **Unpaid** (yellow). Click to mark **Paid** (green) after receiving payment; click again to reverse a mistake. For a hosted report, this updates the payment reminder at the same URL without uploading the photos again. Unpaid web reports show: “Payment Reminder: Payment for this inspection is still outstanding. Please arrange payment at your convenience.” Paid reports omit the reminder. There is no payment link, payment processing, or automatic payment verification. PDF Preview and exported PDFs stay unchanged. A failed cloud update keeps the local status and displays **Payment reminder not synced** with **Retry payment update**. An internet connection is needed only when updating an existing online publication.
+## 12. Back up, restore and upgrade
 
-## 11. Optional AI writing assistance
+Use **Back up data** from Reports or **AI & settings → Local data & backups → Export backup** regularly. Store a copy outside this Mac. Backups contain the profile, templates, Fast notes, reports and photos, including editable marks and saved AI explanations. They do not include API keys, AI instructions or hosting connection credentials.
 
-In **AI & settings**, configure an OpenAI-compatible HTTPS Chat Completions endpoint, model ID and your own API key. Save the settings. A prominent **✓ Key encrypted & saved** indicator confirms local storage, with **No need to enter it again.** below it. The same indicator appears for Voice Input. Saved keys remain hidden, and the empty key field says that the key is already saved; leave it blank to keep the existing key. This confirms storage, not an online connection or available API credit. In a note, request assistance only when you want that selected finding text sent to the provider.
+**Restore backup** replaces the destination workspace after confirmation; it does not merge reports. Save or close open drafts first and preserve the current workspace in a separate backup. Existing local API settings are retained. Choose the backup explicitly: AI Anode does not automatically take over HomeKanBan data. The compatible backup identifier remains `soloinspect-backup`.
 
-In the **AI Instructions** card, write your own instructions in English or Chinese and click **Save** at the right of the card heading. They control the tone, amount of detail, organization and desired word count for every AI revision in all reports. You can save them before configuring an API key. For example: "Keep the wording concise and correct spelling and grammar." Or: "Use more than 50 English words, with clear, precise wording, while preserving all observations." Leaving the box blank and saving restores the default instructions.
+The default database is `~/AIanode/ai-anode.sqlite`. **Local data & backups** shows the folder actually in use. The dedicated browser profile is inside that data folder, and native-launcher diagnostics are in `~/Library/Logs/AIAnode/launcher.log`. HomeKanBan keeps its separate application, database, credentials and browser profile. Do not copy a running SQLite database by itself; export a backup or exit first.
 
-The default instructions are:
+Recovery snapshots are taken before the first save of a session, at ten-minute intervals when saving, and before destructive edits, restore or migration. They are retained locally and are not automatically removed. Snapshots do not replace an external backup. Workspace data, including original editor images and Undo history, must fit the 100 MiB saved-state limit. Backup imports accept up to 200 MiB to read older indented files, but restored content must still fit the 100 MiB limit.
 
-> Rewrite the entire note in clear, concise, professional English. Correct spelling and grammar. Preserve all observations, locations, measurements, uncertainties, limitations, and recommendations. Translate non-English text into English. Do not add facts or conclusions.
+Before updating: export a backup, finish and save drafts, quit the old application, then open the new complete app bundle. Keep the previous application and backup until you have checked your reports. Confirm the version in **About AI Anode for Mac**; an old Dock item may reopen an older copy. To return to HomeKanBan, quit AI Anode and open **HomeKanBan for Mac.app**; its original data remains separate.
 
-Each AI request reads the latest saved instructions from this computer. Saving instructions does not rewrite existing notes. The AI is instructed to preserve facts and uncertainty even when asked for more words; a length target must not result in invented inspection details. Review the result. Instructions are stored with local AI settings, separately from report templates, and are not included in report exports or workspace JSON backups.
+## 13. Troubleshooting and shortcuts
 
-In **New Note / Edit Note**, click **AI Revise** once to polish all text currently in the Note / report narrative box, including every paragraph and any wording added from Fast notes. It sends the entire note even if you have selected only a few words. The AI is instructed to correct spelling, grammar, punctuation and awkward English while preserving the observations, measurements, recommendations, uncertainty and inspection limitations. Your saved instructions guide the wording; they must not lead to omitted inspection details or invented facts.
+- **The download is blocked by macOS:** check the release's signing status. Use the final Developer ID-signed and notarized archive; do not treat the presence of an app icon as proof of approval.
+- **The browser cannot connect:** open AI Anode for Mac so its local service is running. Use **Open Workspace** to return to the correct dedicated profile.
+- **Quit is blocked:** finish or cancel live drafts and active operations. For a window that crashed or has already closed, use the explicit recovery flow described in section 1 after considering any unsaved work.
+- **A key cannot be read:** resolve the Keychain prompt or enter the key again in AI & settings. A report backup does not include credentials.
+- **An update looks unchanged:** quit the old app, launch the new bundle, and check About. Do not delete your workspace to refresh the application.
+- **Need support:** provide the version, steps and error text. Use synthetic examples; do not attach client reports, photos, API keys or backups to a public issue.
 
-The result replaces the text in the same editor. Review it, then select **Add note / Update note** to save. **Undo AI revision** restores the wording and formatting from before the latest revision; it asks before replacing any text edits made afterward. Each subsequent click uses all of the current text. If you edit or close the note while a request is running, a late result will not overwrite your edits. Errors leave the original wording unchanged.
+| Mac shortcut | Context |
+| --- | --- |
+| Command+O | Open Workspace while the native AI Anode application is active. |
+| Command+Q | Quit while the native AI Anode application is active; save checks still apply. |
+| Command+C / Command+V | Copy/paste in text fields; images can be pasted into a Note. |
+| Command+B | Toggle bold in the Note text editor. |
+| Command+Z / Command+Shift+Z | Undo/redo text edits in the text editor. |
+| Command+Z | Undo a photo edit when the photo canvas is focused. |
+| Option+Up / Option+Down | Reorder a focused section or choice handle; Option is labeled Alt in some tooltips. |
+| Escape | Return a focused photo editor to selection. |
 
-The full report, separate contact fields and photos are not sent by this feature. Anything typed into the note is part of that request. An API request may incur charges even if it fails, is timed out, or its result is discarded. AI can make mistakes; verify the wording before saving.
-
-Internet access is required for AI calls and provider charges may apply. Your key is encrypted for your Windows user with DPAPI and is excluded from report exports and app JSON backups. Re-enter it when moving to a different computer or Windows account.
-
-## 12. Backups, upgrades and storage
-
-In **AI & settings**, use **Export backup** regularly. Keep a copy on a separate drive. Backups contain your profile, templates, Fast notes, reports and photos, but not your API key. **Restore backup** replaces the current workspace; preserve current work first.
-
-Default data location: `%LOCALAPPDATA%\HomeKanban\homekanban.sqlite`. After recovery from Windows AppData redirection, the workspace may instead use a fixed folder such as `%USERPROFILE%\HomeKanbanData`; **AI & settings → Local data & backups** shows the folder actually in use. Its location is saved separately in `%USERPROFILE%\.homekanban-workspace.json`, shared by normal desktop and development launches. Keep this location file and data folder together when maintaining this installation. If the fixed workspace is unavailable, startup stops instead of showing an empty new workspace. Legacy SoloInspect workspaces and backups remain supported. Do not share this data folder publicly. Do not copy an active SQLite database by itself; export a backup or exit the application first.
-
-For an upgrade: export a backup, save and exit the old application, extract the complete new Windows package to a new folder, then launch it. Keep the previous package and backup until you have checked your reports.
-
-The current app stores the entire workspace, including photos, in one database document. Automatic recovery snapshots are taken before the first save in a session, then at ten-minute intervals, with additional snapshots before destructive edits, restore and migration. Previously created snapshots are retained. Saving and restoring use the same 100 MiB limit for workspace data across all reports, including editable photo originals and Undo history. The importer can read files up to 200 MiB to accommodate older indented backups, but restored data must still fit the 100 MiB workspace limit. New backups use compact JSON. Recovery snapshots and cached exports are not automatically removed. Maintain separate original-photo storage and monitor the data folder.
-
-## 13. Troubleshooting
-
-- **Nothing opens:** check that the ZIP was fully extracted and `app` and `runtime` are beside HomeKanban.exe. Run Start-with-console.cmd for startup diagnostics.
-- **Browser says it cannot connect:** start HomeKanban.exe; the local service must be running.
-- **PDF fails:** verify Edge or Chrome is installed. Try PDF Preview and the browser's Print > Save as PDF. Check disk space, and keep a backup before troubleshooting.
-- **Old content in a PDF:** save the report, then export again. Already downloaded PDFs are independent files.
-- **An upgrade looks unchanged:** save work, use Exit HomeKanban, and open the new package. The desktop shortcut may still point to the old folder.
-- **Need support:** describe the steps, version and error message in a GitHub issue. Use synthetic examples; do not attach client reports, photos, API keys or backups to a public issue.
+When the browser is the active app, macOS menu shortcuts belong to that browser. Use the workspace's **Exit AI Anode for Mac** control for an unambiguous application exit.
 
 ## License
 
-HomeKanban's code and documentation are MIT licensed. You may use it free of charge for personal or commercial inspections, modify it and redistribute it while preserving the required notices. There is no warranty. See LICENSE and THIRD_PARTY_NOTICES.md in the package. Separate AI services, hosting and imported content have their own terms.
-
-The report editor uses a compact System Checks directory with room for approximately twelve characters per line. Longer section names wrap without being shortened or clipped. The directory sits closer to the left navigation so the right writing area has more space; completion colors and drag handles remain available.
-
-## 15. Save and recovery fixes in 0.18.42
-
-If you continue typing while a Fast note is being saved, the editor remains open with the newer changes. Click Save again to store those changes. If a save fails, retry or cancel the draft; cancelling does not update the saved Fast note. A failed new-report creation can also be retried without generating duplicate reports.
-
-## Report home filters
-
-Report home has three compact filters above the library: Unfinished reports, Unpaid inspections and Web-hosted reports. Select one to show its reports. Select the same card again, or choose Show all reports beside the library heading, to clear the filter. This also works when no reports match. Search property or client applies within the selected filter; clearing the filter preserves the search text.
-
-Hosting counts use locally recorded publication state. Unverified publications remain included so you can use Check status or terminate them. Hover over the Web-hosted reports card to see whether any need verification. Nothing is automatically published or terminated by selecting a filter.
-
-The library displays ten reports per page. Addresses wrap without truncation. Create report is beside Search; Back up data remains at the top right beside the save status. Exit HomeKanban is above the local workspace path. Each report retains Open, PDF Preview, Export PDF, the slide-to-publish/terminate switch, Paid/Unpaid and Delete. Published rows retain Published, Check status, Copy link and Open web report, together with any recovery actions.
-
-## Recent interface refinements (0.18.94)
-
-Property address, Client name and Client email have copy icons beside their inputs. Click an icon to copy the current field text. If clipboard access is unavailable, a dialog selects the text for Ctrl+C. Empty fields leave the clipboard unchanged. These inputs and Inspection time are narrower; Inspection time has no copy icon.
-
-New Note and Edit Note start with a 120 px narrative area, half the previous minimum height. Longer notes scroll, and the editor remains resizable. The editor's text Summary displays explicit consecutive numbers within each category, recalculated when notes are removed, excluded or moved to another category. Picture summaries and PDF/web export content retain their established numbering.
-
-Report-library web-hosting sliders use a compact width, with labels centered in the area beside the circular thumb. Arrow thumbs remain vertically centered during dragging.
+The application code and documentation are MIT licensed. Preserve the required notices when modifying or redistributing them. See LICENSE and THIRD_PARTY_NOTICES.md in the package. AI providers, hosting services and imported content have their own terms.

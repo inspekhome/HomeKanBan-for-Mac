@@ -72,8 +72,8 @@ cat > "$bundle/Contents/Info.plist" <<'PLIST'
   <key>CFBundleExecutable</key><string>AIAnode</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.10</string>
-  <key>CFBundleVersion</key><string>1</string>
-  <key>CFBundleGetInfoString</key><string>AI Anode for Mac 0.1.10-mac.1 — local preview</string>
+  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleGetInfoString</key><string>AI Anode for Mac 0.1.10-mac.2 — local preview</string>
   <key>CFBundleIconFile</key><string>AIAnode.icns</string>
   <key>LSMinimumSystemVersion</key><string>13.5.0</string>
   <key>LSUIElement</key><false/>

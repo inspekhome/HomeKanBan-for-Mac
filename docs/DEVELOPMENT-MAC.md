@@ -2,11 +2,13 @@
 
 This independent checkout was developed locally. On December 11, 2026, the user authorized publishing the existing AI Anode for Mac 0.1.10-mac.1 source and preview installer to `inspekhome/HomeKanBan-for-Mac`. Apple submission is a separate action and is not authorized by this upload task. Keep private test evidence and user data local.
 
+The subsequent `0.1.10-mac.2` repair build addresses orphan-window quit recovery, saved AI annotation explanations and the Mac user guide. The user accepted this version and authorized Developer ID signing and Apple notarization on December 11, 2026. Keep the ad-hoc local test archive separate from the final verified release; use the external release receipt for signing and notarization results.
+
 ## Source and version
 
 - Mac baseline: HomeKanBan commit `e2a39dd944179e9e31a91692bde2993c8bc8f028`.
 - AI annotation reference: AI-Anode v0.1.10, commit `40a337b01c19b9e64aeaafb61319bc6170b284f6`.
-- Product version: `0.1.10-mac.1`; bundle short version: `0.1.10`; bundle build: `1`; identifier: `org.inspekhome.aianode`.
+- Product version: `0.1.10-mac.2`; bundle short version: `0.1.10`; bundle build: `2`; identifier: `org.inspekhome.aianode`.
 
 Changes are integrated by file and function. Preserve the customized default AI instructions, System Template and Fast notes. Original HomeKanBan source, installed application, user data and notarization candidate are separate and must remain unchanged.
 
@@ -34,7 +36,7 @@ Build on an Apple Silicon Mac with the Swift compiler available through Xcode or
 
 ```sh
 python3 scripts/build-macos-local.py \
-  --output dist/AI-Anode-for-Mac-v0.1.10-mac.1-local \
+  --output dist/AI-Anode-for-Mac-v0.1.10-mac.2-local \
   --app-output '/private/tmp/AI-Anode-local/AI Anode for Mac.app'
 ```
 

@@ -159,9 +159,10 @@
     "docs/DEVELOPMENT-MAC.md",
     "docs/MAC-ACCEPTANCE.md",
     "tests/cli-signal-shutdown.test.js",
-    "tests/native-quit-ui.test.js"
+    "tests/native-quit-ui.test.js",
+    "tests/test_macos_local.py"
   ],
   "format": 1,
-  "macRelease": "0.1.10-mac.1",
+  "macRelease": "0.1.10-mac.2",
   "distribution": "local-preview"
 }

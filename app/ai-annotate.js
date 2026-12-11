@@ -81,6 +81,8 @@ async function annotate(body,config,key,{signal,fetchImpl=fetch,timeoutMs=180000
  }catch(error){if(error.status)throw error;fail('AI Annotate failed, was cancelled, or timed out. Your note is unchanged. The provider may have received the text and photos; retrying may incur another charge.',502);}
 }
 function validatePhotoEdits(photo){
+ const a=photo.aiAnnotation;
+ if(a!==undefined&&(!keys(a,['version','runId','status','reason'])||a.version!==1||typeof a.runId!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(a.runId)||!['located','unlocated'].includes(a.status)||typeof a.reason!=='string'||!a.reason.trim()||a.reason.length>1200))fail('Invalid saved photo annotation explanation.');
  if(photo.originalSrc!==undefined)imageSource(photo.originalSrc);
  if(photo.editModel===undefined){if(photo.editHistory!==undefined)fail('Undo history requires an editable photo model.');return;}
  const m=photo.editModel;
@@ -99,8 +101,9 @@ function validatePhotoEdits(photo){
 function validateShapes(shapes,extent){
  const types=['arrow','line','arrow-row','end-arrows','rect','circle','text'],colors=['#e02020','#245c99','#226b43','#f3ce20','#743a91','#000000','#ffffff'];
  for(const shape of shapes){
-  if(!keys(shape,['type','x1','y1','x2','y2','color','text','fontSize','height','aiRunId'])||!types.includes(shape.type)||!['x1','y1','x2','y2'].every(key=>typeof shape[key]==='number'&&Number.isFinite(shape[key])&&Math.abs(shape[key])<=2*extent))fail('Invalid editable photo shape.');
+  if(!keys(shape,['type','x1','y1','x2','y2','color','text','fontSize','height','aiRunId','label'])||!types.includes(shape.type)||!['x1','y1','x2','y2'].every(key=>typeof shape[key]==='number'&&Number.isFinite(shape[key])&&Math.abs(shape[key])<=2*extent))fail('Invalid editable photo shape.');
   if(shape.aiRunId!==undefined&&(shape.type!=='arrow'||typeof shape.aiRunId!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(shape.aiRunId)))fail('Invalid AI annotation batch identifier.');
+  if(shape.label!==undefined&&(shape.type!=='arrow'||typeof shape.label!=='string'||!shape.label.trim()||shape.label.length>160))fail('Invalid AI arrow label.');
   if(shape.color!==undefined&&!colors.includes(shape.color))fail('Invalid photo annotation color.');
   if(shape.text!==undefined&&(typeof shape.text!=='string'||shape.text.length>200))fail('Invalid photo annotation text.');
   if(shape.fontSize!==undefined&&(!Number.isFinite(shape.fontSize)||shape.fontSize<=0||shape.fontSize>10000))fail('Invalid photo annotation font size.');
@@ -115,6 +118,7 @@ function validateNoteAnnotation(note){
  if(note.aiAnnotationCleared!==undefined&&(note.aiAnnotationCleared!==true||annotation!==undefined))fail('Invalid cleared AI annotation state.');
  if(annotation!==undefined&&(!keys(annotation,['version','completed','runId','photoCount'])||annotation.version!==1||annotation.completed!==true||typeof annotation.runId!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(annotation.runId)||!Number.isInteger(annotation.photoCount)||annotation.photoCount<1||annotation.photoCount>MAX_PHOTOS))fail('Invalid saved AI annotation pass.');
  for(const photo of note.photos||[]){
+  if(photo.aiAnnotation&&(!annotation||photo.aiAnnotation.runId!==annotation.runId))fail('A photo explanation does not belong to the saved annotation pass for this Note.');
   for(const shape of [...(photo.editModel?.shapes||[]),...(photo.editHistory||[]).flatMap(snapshot=>snapshot.shapes)]){
    if(shape.aiRunId!==undefined&&(!annotation||shape.aiRunId!==annotation.runId))fail('An AI arrow does not belong to the saved annotation pass for this Note.');
   }

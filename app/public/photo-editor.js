@@ -100,9 +100,18 @@
   for(const arrow of arrows){
    if(!arrow||!['x1','y1','x2','y2'].every(k=>Number.isFinite(arrow[k])&&arrow[k]>=0&&arrow[k]<=1)||Math.hypot(arrow.x2-arrow.x1,arrow.y2-arrow.y1)<.001)throw Error('The AI service returned an invalid arrow. No suggestions were applied.');
    const a=toBase({x:arrow.x1*d.width,y:arrow.y1*d.height},m),b=toBase({x:arrow.x2*d.width,y:arrow.y2*d.height},m);
-   m.shapes.push({type:'arrow',x1:a.x,y1:a.y,x2:b.x,y2:b.y,color:RED,...(runId?{aiRunId:runId}:{})});
+   m.shapes.push({type:'arrow',x1:a.x,y1:a.y,x2:b.x,y2:b.y,color:RED,...(runId?{aiRunId:runId}:{}),...(typeof arrow.label==='string'?{label:arrow.label}:{})});
   }
   return m;
+ }
+ // Explanations belong to the photo and its current AI pass, not the inspector's caption.
+ // Keep metadata when an arrow is undone so Undo can restore it; display only live marks.
+ function annotationDetails(photo,currentModel){
+  const a=photo?.aiAnnotation;if(!a)return [];
+  const m=currentModel||photo.editModel||photo.editor?.model;
+  const arrows=(m?.shapes||[]).filter(s=>s.type==='arrow'&&s.aiRunId===a.runId);
+  if(a.status==='located'&&!arrows.length)return [];
+  return ['AI photo review: '+a.reason,...arrows.filter(s=>s.label).map(s=>s.label)];
  }
  const sameEdit=(a,b)=>!!a&&!!b&&geometryKey(a)===geometryKey(b);
  function pruneHistory(current,undoHistory=[]){const result=[];for(const item of undoHistory)if(!sameEdit(item,result.at(-1)))result.push(item);while(result.length&&sameEdit(result.at(-1),current))result.pop();return result;}
@@ -192,6 +201,6 @@
   const observer=new ResizeObserver(redraw);observer.observe(host);redraw();onState(state());
   return {setTool,selectAt,command,setColor,get dirty(){return changed()||textStart!==null;},flush(){finishText();cancelGesture();notify();const edit=result();void edit.src;return edit;},dispose(){disposed=true;if(frame!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(frame);frame=null;observer.disconnect();host.classList.remove('photo-inline-active');},get model(){return copyModel(m);}};
  }
- const api={RED,colors,icon,model,size,toView,toBase,rotate,add,bounds,move,hit,paint,turn,annotationModel,annotate,clearAnnotationModel,clearAnnotation,canUndo,undo,history,savedHistory,mount,arrowGroup,groupHandles,editGroup};
+ const api={RED,colors,icon,model,size,toView,toBase,rotate,add,bounds,move,hit,paint,turn,annotationModel,annotationDetails,annotate,clearAnnotationModel,clearAnnotation,canUndo,undo,history,savedHistory,mount,arrowGroup,groupHandles,editGroup};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PhotoEditor=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

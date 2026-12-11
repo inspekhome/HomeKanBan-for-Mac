@@ -1,14 +1,14 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const Wording=require('../app/public/wording'),{createApp}=require('../app/server');
+const Wording=require('../app/public/wording'),PhotoEditor=require('../app/public/photo-editor'),{createApp}=require('../app/server');
 const {testSecretProtector}=require('./helpers/secret-protector.cjs');
 const nativeFetch=globalThis.fetch;
 // Synthetic notes and provider responses only. These tests cannot call a real provider.
 function client(send=async()=>({draft:'Revised wording.'}),settings={hasKey:true,model:'test-model',aiRevision:'polish-v2'}){
  const nodes=new Map(),requests=[];let editor={text:''},allowUndo=true;
  const $=key=>{if(!nodes.has(key))nodes.set(key,{addEventListener(){},setAttribute(){},disabled:false,hidden:true,textContent:''});return nodes.get(key);};
- const context=vm.createContext({$,Wording,JSON,document:{addEventListener(){}},window:{addEventListener(){}},readWording:()=>structuredClone(editor),setWording:(_id,note)=>editor=Wording.assign({},Wording.runs(note)),api:async(url,method,body)=>{requests.push({url,method,body});return url==='/api/settings'?settings:send(body);}});
- vm.runInContext(fs.readFileSync(require.resolve('../app/public/notes.js'),'utf8')+';globalThis.h={start:(draft,existing)=>noteEditor={draft,existing},revise:reviseNote,undo:undoNoteAI,close:()=>noteEditor=null};',context);
+ const context=vm.createContext({$,Wording,PhotoEditor,JSON,document:{addEventListener(){}},window:{addEventListener(){}},readWording:()=>structuredClone(editor),setWording:(_id,note)=>editor=Wording.assign({},Wording.runs(note)),api:async(url,method,body)=>{requests.push({url,method,body});return url==='/api/settings'?settings:send(body);}});
+ vm.runInContext(fs.readFileSync(require.resolve('../app/public/notes.js'),'utf8')+';globalThis.h={start:(draft,existing)=>{draft.photos??=[];return noteEditor={draft,existing,photoDrafts:new Map()}},revise:reviseNote,undo:undoNoteAI,close:()=>noteEditor=null};',context);
  context.confirmNote=async()=>allowUndo;
  return {h:context.h,requests,nodes,set:note=>editor=structuredClone(note),get:()=>structuredClone(editor),confirm:value=>allowUndo=value,hint:()=>$('#note-message').textContent};
 }

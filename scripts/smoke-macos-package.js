@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {spawnSync}=require('node:child_process'),{pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'public-files.json')));
-const expectedVersion=process.argv[3]||manifest.macVersion||manifest.version+'-mac.1';
+const expectedVersion=process.argv[3]||manifest.macRelease||manifest.macVersion||manifest.version+'-mac.1';
 const packageRoot=path.resolve(process.argv[2]||'dist/AIAnode-Mac-AppleSilicon-v'+expectedVersion+'-Preview');
 const isBundle=fs.existsSync(path.join(packageRoot,'Contents','Info.plist'));
 const resourceRoot=isBundle?path.join(packageRoot,'Contents','Resources'):packageRoot;
@@ -26,11 +26,11 @@ function annotatedPhotos(dataDir){
   x.fillStyle='#174560';x.font='bold 25px Arial';x.fillText('SYNTHETIC PHOTO — NOT A PROPERTY',40,48);
   x.strokeStyle='#353535';x.lineWidth=7;x.beginPath();x.moveTo(468,175);x.lineTo(452,216);x.lineTo(480,260);x.lineTo(468,314);x.stroke();
   const original=c.toDataURL('image/png');
-  const marked=await PhotoEditor.annotate(original,[{x1:.2,y1:.35,x2:.75,y2:.65,label:'Synthetic target'}],null,[],'package-smoke-ai');
+  const marked=await PhotoEditor.annotate(original,[{x1:.2,y1:.35,x2:.75,y2:.65,label:'Component reference: synthetic panel; condition not visually verified.'}],null,[],'package-smoke-ai');
   const rotated=await PhotoEditor.turn(marked.src,1,marked.model,marked.history);
   x.fillStyle='#dbecf4';x.fillRect(0,0,640,400);x.fillStyle='#174560';x.font='bold 25px Arial';x.fillText('SYNTHETIC UNMARKED CONTEXT VIEW',35,80);x.fillRect(80,130,480,180);
   const plain=c.toDataURL('image/png');
-  const result={photos:[{src:rotated.src,originalSrc:original,editModel:rotated.model,editHistory:rotated.history,caption:'Synthetic rotated photo with editable arrow — package test only.'},{src:plain,caption:'Synthetic unmarked context photo — no location claimed.'}]};
+  const result={photos:[{src:rotated.src,originalSrc:original,editModel:rotated.model,editHistory:rotated.history,caption:'Synthetic rotated photo with editable arrow — package test only.',aiAnnotation:{version:1,runId:'package-smoke-ai',status:'located',reason:'The arrow identifies a synthetic component only. No property condition was visually verified.'}},{src:plain,caption:'Synthetic unmarked context photo — no location claimed.',aiAnnotation:{version:1,runId:'package-smoke-ai',status:'unlocated',reason:'No target was located in this synthetic context view.'}}]};
   document.getElementById('result').textContent=btoa(unescape(encodeURIComponent(JSON.stringify(result))));
  }catch(error){document.getElementById('result').textContent=btoa(JSON.stringify({error:error.message}));}})();
  </script>`;
@@ -85,12 +85,14 @@ async function main(){
   const save=await fetch(url+'/api/state',{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({state:data.state,revision:data.revision})});assert.equal(save.status,200,await save.text());
   const saved=await (await fetch(url+'/api/state',{headers})).json(),savedFinding=saved.state.reports[0].findings[0];assert.deepEqual(savedFinding,finding);
   const html=await (await fetch(url+'/api/reports/package-smoke/html',{headers})).text();assert.ok(html.includes(savedFinding.photos[0].src),'HTML must use saved rendered arrow photo.');assert.ok(html.includes(savedFinding.photos[1].src),'HTML must retain the unmarked context photo.');fs.writeFileSync(path.join(dataDir,'package-annotated-report.html'),html);
+  for(const photo of savedFinding.photos)assert.ok(html.includes(photo.aiAnnotation.reason),'Export must retain each saved photo explanation, including unlocated results.');
+  assert.ok(html.includes('Component reference: synthetic panel; condition not visually verified.'),'Export must retain the arrow label qualification.');
   const backup=await (await fetch(url+'/api/backup',{headers})).json();assert.deepEqual(backup.state.reports[0].findings[0],finding);fs.writeFileSync(path.join(dataDir,'package-backup.json'),JSON.stringify(backup));
   const pdf=await fetch(url+'/api/reports/package-smoke/pdf',{headers});assert.equal(pdf.status,200);const bytes=Buffer.from(await pdf.arrayBuffer());assert.equal(bytes.subarray(0,5).toString(),'%PDF-');assert.match(bytes.subarray(-1024).toString(),/%%EOF\s*$/);
   const pdfPath=path.join(dataDir,'package-annotated-report.pdf');fs.writeFileSync(pdfPath,bytes);
   const renderedJPEG=Buffer.from(photos[0].src.split(',')[1],'base64');
   assert.ok(bytes.includes(renderedJPEG),'PDF must embed the exact saved rendered JPEG, including the arrow and rotation.');
-  const result={package:packageRoot,packageType:isBundle?'app-bundle':'portable',expectedVersion,testHostNode:process.version,testHostPlatform:process.platform,testHostArch:process.arch,packagedNode:runtime.stdout.trim(),macHardwareAcceptance:process.platform==='darwin'&&process.arch==='arm64'?'functional-smoke-only':'pending',status:'passed',pdfBytes:bytes.length,pdf:pdfPath,workspace:dataDir,annotatedPhoto:path.join(dataDir,'synthetic-annotated-rotated.jpg'),renderedPhotoSHA256:sha(renderedJPEG),pdfContainsExactRenderedPhoto:true,photos:2,editableArrowCount:photos[0].editModel.shapes.length,rotationTurns:photos[0].editModel.turns,undoSteps:photos[0].editHistory.length,realAIRequests:0};
+  const result={package:packageRoot,packageType:isBundle?'app-bundle':'portable',expectedVersion,testHostNode:process.version,testHostPlatform:process.platform,testHostArch:process.arch,packagedNode:runtime.stdout.trim(),macHardwareAcceptance:process.platform==='darwin'&&process.arch==='arm64'?'functional-smoke-only':'pending',status:'passed',pdfBytes:bytes.length,pdf:pdfPath,workspace:dataDir,annotatedPhoto:path.join(dataDir,'synthetic-annotated-rotated.jpg'),renderedPhotoSHA256:sha(renderedJPEG),pdfContainsExactRenderedPhoto:true,photos:2,editableArrowCount:photos[0].editModel.shapes.length,rotationTurns:photos[0].editModel.turns,undoSteps:photos[0].editHistory.length,annotationExplanationsInSavedStateBackupAndHTML:true,realAIRequests:0};
   fs.writeFileSync(path.join(dataDir,'PACKAGE-SMOKE-RESULT.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
  }finally{await app.close();}
 }
