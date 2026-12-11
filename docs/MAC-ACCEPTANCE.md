@@ -1,6 +1,12 @@
 # AI Anode for Mac acceptance record
 
-Version: **0.1.10-mac.2**. Verified December 11, 2026. This is a local repair build based on published Mac preview commit `e0bf7711a449c199343d1757e20c502e3b63b17c`. No new GitHub publication or Apple submission was performed.
+Version: **0.1.10-mac.2**. Verified December 11, 2026. The repair build is based on published Mac preview commit `e0bf7711a449c199343d1757e20c502e3b63b17c`. The subsequent Developer ID distribution passed Apple notarization and was authorized for GitHub publication.
+
+## Signed and notarized distribution — passed
+
+Signing-time source: `ee6e1916aee4b921725682a604f51ccbc99eec95`. Apple submission `83b1db0d-ce58-4620-96f5-1fc53dc0fe2c` was **Accepted**. Developer ID signing uses hardened runtime and a secure timestamp; the Node entitlement is limited to `com.apple.security.cs.allow-jit`. The signed application passed the same 10 native checks and packaged PDF checks. The final stapled ZIP was extracted and accepted by Gatekeeper as **Notarized Developer ID**.
+
+The release-helper suite passed **26/26 Python tests** after validating the Mac build identity. The earlier 25-test local build run below remains historical evidence. Publication documentation does not change the signed application code. See external release BUILD-INFO.json, NOTARIZATION-LOG.json, ACCEPTANCE.json and SHA256SUMS.txt.
 
 ## Three delivery-review repairs
 
@@ -36,7 +42,7 @@ Evidence: `work/package-smoke-atU5oe/PACKAGE-SMOKE-RESULT.json`, `work/mac2-repa
 
 ## Remaining limits
 
-- This local repair package is **ad-hoc signed, not Developer ID-signed or Apple-notarized**. Local signature integrity does not establish public-download Gatekeeper acceptance.
+- The earlier local repair ZIP is ad-hoc signed. Use the separate **AppleSilicon-Notarized.zip** release asset, which has passed the final Gatekeeper checks described above.
 - Desktop control was unavailable in this run. Native menu/Dock/recovery-dialog interactions still need manual acceptance; the underlying protocol, compilation and native executable behavior were tested.
 - Real AI recognition and real Keychain credential access remain unverified. No clean-machine or minimum macOS 13.5 acceptance is claimed; this package targets Apple Silicon.
 - The original HomeKanBan repository, installed applications and real user workspaces were not modified. The new app was built in a separate temporary location and archived locally; it has not replaced the user's installed copy.

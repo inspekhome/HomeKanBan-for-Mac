@@ -1,33 +1,22 @@
-# Preview publication status
+# AI Anode for Mac publication
 
-AI Anode for Mac `0.1.10-mac.1` is an **Apple Silicon preview**. On December 11, 2026, the user authorized publishing its source and existing installer to `inspekhome/HomeKanBan-for-Mac`. Publish it as a prerelease with an explicit unnotarized status. This authorization does not submit a new Apple notarization. Preserve the earlier HomeKanBan release and its history.
+Version **0.1.10-mac.2** is the Developer ID-signed and Apple-notarized Apple Silicon release authorized for publication to `inspekhome/HomeKanBan-for-Mac` on December 11, 2026. [Download the installer and source](https://github.com/inspekhome/HomeKanBan-for-Mac/releases/tag/v0.1.10-mac.2).
 
-On December 11, 2026, the user accepted the final `0.1.10-mac.2` repair build and explicitly authorized Developer ID signing and Apple notarization. The final result is recorded in the external release BUILD-INFO.json after Apple acceptance and ticket/Gatekeeper checks. No GitHub upload is part of this signing task. The existing public link still describes `mac.1`.
+## Exact artifacts
 
-## Separate from the HomeKanBan candidate
+- Installer: `AI-Anode-for-Mac-v0.1.10-mac.2-AppleSilicon-Notarized.zip`.
+- Installer SHA-256: `541e474458c520c849024054a001de9b3dd7742cc294534a305030ae5e66568e`.
+- Frozen source: `AI-Anode-for-Mac-v0.1.10-mac.2-Source.zip`, all 160 allowlisted source, asset, test and documentation files.
+- Source ZIP SHA-256: `892b57eaef2f97c80f84a8eb33216d5e076f62a7926421fabc5c6d35ad34e5ca`.
+- Signing-time source commit: `ee6e1916aee4b921725682a604f51ccbc99eec95`. Release-tag differences are publication documentation only.
+- Apple submission: `83b1db0d-ce58-4620-96f5-1fc53dc0fe2c`, Accepted. Stapling and Gatekeeper validation passed for the extracted final archive.
 
-The earlier HomeKanBan for Mac application and its Apple notarization candidate belong to the original project. Do not replace their files, change their submission, attach this new build to their release, or treat any approval of that candidate as approval of AI Anode. An accepted signature or notarization result must correspond to the exact application being distributed.
+The external BUILD-INFO.json and NOTARIZATION-LOG.json bind the original Apple submission, signed application and final stapled ZIP. Repacking produces a different ZIP hash; changing executable code requires a fresh signing and notarization cycle. Do not modify the sealed application or replace the verified asset during documentation updates.
 
-The local test archive remains ad-hoc signed. The separate release workflow uses Developer ID signing and Apple notarization. There is no automatic GitHub publishing step.
+## Source and data boundaries
 
-## Publication artifacts
+Application source lives on `codex/ai-anode-mac` and release tags. The original HomeKanBan `main` branch and earlier release assets remain preserved. Use the current release tag or the attached source ZIP when developing this version.
 
-Use the local build instructions in [DEVELOPMENT-MAC.md](DEVELOPMENT-MAC.md), choosing new output paths. Keep these artifacts distinct:
+Source archives use `scripts/public-files.json`. Exclude runtime caches, dependency installations, databases, reports, photos, credentials, browser profiles and private test evidence. The reusable defaults in `app/data/` are approved templates and Fast notes, not a user database. Existing customized templates, AI instructions and real reports must not be imported during building.
 
-- **Source archive:** only the files explicitly listed in `scripts/public-files.json`; no runtime or dependency installation.
-- **Application archive:** the independently built `AI Anode for Mac.app`, its bundled verified Node runtime, required notices and local build receipt/checksum.
-- **Acceptance evidence:** synthetic test logs and browser/native/PDF checks, retained locally under `work/` and summarized in [MAC-ACCEPTANCE.md](MAC-ACCEPTANCE.md).
-
-An archive hash identifies the exact file. It does not establish Apple approval or replace a launch check. Do not describe pending checks as passed.
-
-## Approved reusable defaults
-
-`app/data/system-template.json` contains the approved Report notice, sections, components, choices and section disclaimers. It retains the generic scope and its formatting. `app/data/fast-notes.json` contains the approved 11 Fast notes. Neither file is generated from a current user database during packaging.
-
-New workspaces receive fresh identifiers, a blank inspector profile and no reports or inspection results. Existing reports and customized templates remain intact; the template migration applies only to an exact untouched previous default. Default AI writing instructions remain editable by the user.
-
-Do not include property/client identifiers, photographs, selected inspection results, API keys, Keychain exports, `.env` files, databases, backups, browser profiles or private PDF/HTML exports in source or app packages.
-
-## Later notarized release
-
-A later Developer ID-signed, notarized AI Anode package must be independently verified and submitted after the user authorizes that work. Do not describe this preview as Apple-approved. Public release assets must omit local absolute paths, private test outputs, credentials and real inspection data. The published `mac.1` installer remains the earlier tested preview. The local `mac.2` installer contains new application code and needs its own future release verification.
+The separate local ad-hoc archive remains development evidence; it is not the public installer. Future releases must be tested, signed, notarized, stapled and verified independently. There is no automatic publisher. See [acceptance evidence](MAC-ACCEPTANCE.md) and [development instructions](DEVELOPMENT-MAC.md).

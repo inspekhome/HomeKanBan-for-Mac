@@ -1,14 +1,18 @@
-# AI Anode for Mac — 0.1.10-mac.2 (local preview)
+# AI Anode for Mac — 0.1.10-mac.2
 
-This is an **Apple Silicon Mac preview**, developed in an independent copy of HomeKanBan for Mac. It adds note-guided AI photo arrows while preserving report editing, photographs, the customized System Template, editable AI writing instructions, save/backup/restore, and PDF export.
+This is an **Apple Silicon Mac application**, developed in an independent copy of HomeKanBan for Mac. It adds note-guided AI photo arrows while preserving report editing, photographs, the customized System Template, editable AI writing instructions, save/backup/restore, and PDF export.
 
 The reference is [AI-Anode v0.1.10, commit 40a337b](https://github.com/inspekhome/AI-Anode/tree/40a337b01c19b9e64aeaafb61319bc6170b284f6). The Mac baseline is HomeKanBan commit `e2a39dd944179e9e31a91692bde2993c8bc8f028`. See the [Mac acceptance record](docs/MAC-ACCEPTANCE.md) for completed and pending checks.
 
 ## Download and installation
 
-The current **0.1.10-mac.2** repair build is local and has not been uploaded. The [previously published 0.1.10-mac.1 preview](https://github.com/inspekhome/HomeKanBan-for-Mac/releases/tag/v0.1.10-mac.1) remains available for reference; it does not contain these repairs. See [Mac instructions](docs/MAC-README.md) and the [complete Mac User Guide](docs/USER-GUIDE.md). The app requires an Apple Silicon Mac, macOS 13.5 or newer, and Google Chrome or Microsoft Edge. Node.js 24.19.0 is included in the app; users do not need npm or a separate Node installation.
+Download the **Developer ID-signed and Apple-notarized 0.1.10-mac.2 installer** from the [release page](https://github.com/inspekhome/HomeKanBan-for-Mac/releases/tag/v0.1.10-mac.2). Choose `AI-Anode-for-Mac-v0.1.10-mac.2-AppleSilicon-Notarized.zip` for the application, or `AI-Anode-for-Mac-v0.1.10-mac.2-Source.zip` for the complete source snapshot. The old mac.1 preview does not contain these repairs or notarization.
 
-This preview is locally ad-hoc signed, **not notarized for distribution**. macOS may block a downloaded copy. Publication of this preview does not establish Apple approval. The earlier HomeKanBan notarization applies only to that earlier application; a future notarized AI Anode build requires its own submission. No new Apple submission is part of this publication.
+Requires an Apple Silicon Mac (M1 or later), macOS 13.5+, and Google Chrome or Microsoft Edge. Node.js 24.19.0 is included. Back up your workspace, quit the old app, extract the new ZIP and open the complete app bundle. See [Mac instructions](docs/MAC-README.md) and the [User Guide](docs/USER-GUIDE.md).
+
+Apple accepted submission `83b1db0d-ce58-4620-96f5-1fc53dc0fe2c`. The ticket is stapled, and the final ZIP was extracted and accepted by Gatekeeper as **Notarized Developer ID**. The attached BUILD-INFO.json, NOTARIZATION-LOG.json and SHA256SUMS.txt identify the exact installer.
+
+The frozen 160-file source asset matches commit [`ee6e191`](https://github.com/inspekhome/HomeKanBan-for-Mac/tree/ee6e1916aee4b921725682a604f51ccbc99eec95). The release tag adds publication documentation only; application code is identical. The original HomeKanBan main branch and earlier releases are preserved.
 
 ## AI photo arrows
 
@@ -26,6 +30,6 @@ The current service/model choices and credentials in HomeKanBan are untouched. C
 
 ## Development
 
-Use the pinned Node.js 24.19.0 runtime. The local repair build passed **522/522 JavaScript tests with no skips**, **25/25 Python build tests**, and the extracted native-package and PDF checks. Tests use synthetic data, mocked AI responses and a mocked Keychain boundary; they do not establish real-provider recognition accuracy or real credential access. Manual native menu, Dock and recovery-dialog acceptance remains pending. See [Mac acceptance](docs/MAC-ACCEPTANCE.md) for the evidence and limits.
+Use the pinned Node.js 24.19.0 runtime. The application and release workflow passed **522/522 JavaScript tests with no skips**, **26/26 Python build tests**, and the extracted native-package and PDF checks. Tests use synthetic data, mocked AI responses and a mocked Keychain boundary; they do not establish real-provider recognition accuracy or real credential access. Manual native menu, Dock and recovery-dialog acceptance remains pending. See [Mac acceptance](docs/MAC-ACCEPTANCE.md) for the evidence and limits.
 
 See [local development instructions](docs/DEVELOPMENT-MAC.md) and [publication status](docs/PUBLISHING.md). Source archives contain only manifest-approved files and exclude user data, runtime caches, dependencies and private test evidence.
