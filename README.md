@@ -1,14 +1,14 @@
 # AI Anode for Mac — 0.1.10-mac.1
 
-This is a **local-only Mac preview**, developed in an independent copy of HomeKanBan for Mac. It adds note-guided AI photo arrows while preserving report editing, photographs, the customized System Template, editable AI writing instructions, save/backup/restore, and PDF export.
+This is an **Apple Silicon Mac preview**, developed in an independent copy of HomeKanBan for Mac. It adds note-guided AI photo arrows while preserving report editing, photographs, the customized System Template, editable AI writing instructions, save/backup/restore, and PDF export.
 
 The reference is [AI-Anode v0.1.10, commit 40a337b](https://github.com/inspekhome/AI-Anode/tree/40a337b01c19b9e64aeaafb61319bc6170b284f6). The Mac baseline is HomeKanBan commit `e2a39dd944179e9e31a91692bde2993c8bc8f028`. See the [Mac acceptance record](docs/MAC-ACCEPTANCE.md) for completed and pending checks.
 
-## Local installation
+## Download and installation
 
-See [Mac instructions](docs/MAC-README.md). The app requires an Apple Silicon Mac, macOS 13.5 or newer, and Google Chrome or Microsoft Edge. Node.js 24.19.0 is included in the app; users do not need npm or a separate Node installation.
+Download the installer or complete source from the [AI Anode for Mac preview release](https://github.com/inspekhome/HomeKanBan-for-Mac/releases/tag/v0.1.10-mac.1). See [Mac instructions](docs/MAC-README.md). The app requires an Apple Silicon Mac, macOS 13.5 or newer, and Google Chrome or Microsoft Edge. Node.js 24.19.0 is included in the app; users do not need npm or a separate Node installation.
 
-This preview is locally ad-hoc signed, **not notarized for distribution**. This upgrade prepares local artifacts only; it does not publish code or installers or submit a new Apple notarization. The earlier HomeKanBan candidate and its Apple review remain separate.
+This preview is locally ad-hoc signed, **not notarized for distribution**. macOS may block a downloaded copy. Publication of this preview does not establish Apple approval. The earlier HomeKanBan notarization applies only to that earlier application; a future notarized AI Anode build requires its own submission. No new Apple submission is part of this publication.
 
 ## AI photo arrows
 
@@ -28,4 +28,4 @@ The current service/model choices and credentials in HomeKanBan are untouched. C
 
 Use the pinned Node.js 24.19.0 runtime. The automated suite passed **508/508 tests with no skips**. Tests use synthetic data, mocked AI responses and a mocked Keychain boundary; they do not establish real-provider recognition accuracy or real credential access. Chrome interaction checks passed; final native-package and packaged-PDF checks are tracked separately in the [acceptance record](docs/MAC-ACCEPTANCE.md).
 
-See [local development instructions](docs/DEVELOPMENT-MAC.md) and [local distribution status](docs/PUBLISHING.md). Source archives contain only manifest-approved files and exclude user data, runtime caches, dependencies and private test evidence.
+See [local development instructions](docs/DEVELOPMENT-MAC.md) and [publication status](docs/PUBLISHING.md). Source archives contain only manifest-approved files and exclude user data, runtime caches, dependencies and private test evidence.

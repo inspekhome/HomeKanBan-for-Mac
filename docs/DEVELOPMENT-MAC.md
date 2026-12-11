@@ -1,6 +1,6 @@
 # Local Mac development
 
-This independent checkout is local-only and has no configured Git remote. Keep source, builds and test evidence on this Mac. A new user instruction is required before uploading code or installers, publishing a release, or submitting this application to Apple.
+This independent checkout was developed locally. On December 11, 2026, the user authorized publishing the existing AI Anode for Mac 0.1.10-mac.1 source and preview installer to `inspekhome/HomeKanBan-for-Mac`. Apple submission is a separate action and is not authorized by this upload task. Keep private test evidence and user data local.
 
 ## Source and version
 
@@ -46,4 +46,4 @@ Choose new paths for each build. This creates an ad-hoc signed local app, not a 
 
 Exclude runtime binaries/caches, `node_modules`, `.git`, `work`, `dist`, browser profiles, databases, backups, exports, credentials, private reports and logs. The two JSON files in `app/data/` are reviewed reusable defaults, not user workspaces. Runtime inclusion is appropriate only in the separately built application package.
 
-Windows builders and the inherited release/notarization helper remain reference material. Do not use them to publish or submit this local preview. See [local distribution status](PUBLISHING.md).
+Windows builders and the inherited release/notarization helper remain reference material. Do not use them to publish or submit this local preview. See [publication status](PUBLISHING.md).

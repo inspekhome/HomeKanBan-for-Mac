@@ -57,5 +57,5 @@ Evidence: `work/package-smoke-u05wP0/PACKAGE-SMOKE-RESULT.json`, `package-annota
 - Real AI provider recognition/localization and real Keychain credential access were not tested.
 - Direct native menu/Dock/window-close interactions remain unverified because the computer-control tool timed out, as described above.
 - No clean-machine, Intel Mac or broad macOS/browser matrix is claimed.
-- This preview is locally ad-hoc signed, not notarized for distribution. No new GitHub upload, release or Apple submission was made for this upgrade.
+- This preview is locally ad-hoc signed, not notarized for distribution. The initial acceptance run was local-only. The user authorized GitHub publication of this existing preview on December 11, 2026; no new Apple submission is part of that upload.
 - The original HomeKanBan application, workspace and notarization candidate remain separate.

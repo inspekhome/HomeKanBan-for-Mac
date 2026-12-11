@@ -1,6 +1,6 @@
-# Local distribution status
+# Preview publication status
 
-AI Anode for Mac `0.1.10-mac.1` is a **local-only preview**. The current task authorizes local source and app preparation, with no GitHub upload, release publication or new Apple notarization submission. This checkout has no configured Git remote.
+AI Anode for Mac `0.1.10-mac.1` is an **Apple Silicon preview**. On December 11, 2026, the user authorized publishing its source and existing installer to `inspekhome/HomeKanBan-for-Mac`. Publish it as a prerelease with an explicit unnotarized status. This authorization does not submit a new Apple notarization. Preserve the earlier HomeKanBan release and its history.
 
 ## Separate from the HomeKanBan candidate
 
@@ -8,7 +8,7 @@ The earlier HomeKanBan for Mac application and its Apple notarization candidate 
 
 The current AI Anode build uses local ad-hoc signing. It is not an Apple-notarized public download. The inherited Developer ID/notarization helper is retained as reference source and is not part of this local workflow. There is no automatic publishing step.
 
-## Local artifacts
+## Publication artifacts
 
 Use the local build instructions in [DEVELOPMENT-MAC.md](DEVELOPMENT-MAC.md), choosing new output paths. Keep these artifacts distinct:
 
@@ -26,6 +26,6 @@ New workspaces receive fresh identifiers, a blank inspector profile and no repor
 
 Do not include property/client identifiers, photographs, selected inspection results, API keys, Keychain exports, `.env` files, databases, backups, browser profiles or private PDF/HTML exports in source or app packages.
 
-## Any later public release
+## Later notarized release
 
-Publishing remains paused until the user requests it again. At that time, review the exact source and application, complete the remaining acceptance checks, and establish the signing/notarization status of that new application independently. No upload, release or notarization command is supplied or run by this local-preview workflow.
+A later Developer ID-signed, notarized AI Anode package must be independently verified and submitted after the user authorizes that work. Do not describe this preview as Apple-approved. Public release assets must omit local absolute paths, private test outputs, credentials and real inspection data. The installer published here is byte-identical to the tested local preview; publication-only documentation changes do not alter its application code.
